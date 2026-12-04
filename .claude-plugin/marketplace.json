@@ -1,0 +1,21 @@
+{
+  "name": "security-guidance",
+  "description": "OWASP mobile and web security guidance for coding agents, loaded on demand.",
+  "owner": { "name": "Victor Kambi", "url": "https://github.com/victorkambi" },
+  "plugins": [
+    {
+      "name": "mobile-security-guidance",
+      "source": "./plugins/mobile-security-guidance",
+      "description": "OWASP MASVS → MASWE → MASTG: audit, fix and design review for Android, iOS, KMP and macOS.",
+      "version": "0.2.0",
+      "category": "security"
+    },
+    {
+      "name": "web-security-guidance",
+      "source": "./plugins/web-security-guidance",
+      "description": "OWASP ASVS → MITRE CWE → OWASP WSTG: audit, fix and design review for web apps, APIs and backends.",
+      "version": "0.2.0",
+      "category": "security"
+    }
+  ]
+}
