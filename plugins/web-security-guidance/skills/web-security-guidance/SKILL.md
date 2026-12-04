@@ -1,0 +1,57 @@
+---
+name: web-security-guidance
+description: "Security guidance for web apps, APIs and backends from OWASP ASVS 5.0, MITRE CWE and OWASP WSTG, searched on demand. MANDATORY: run it FIRST for any security audit, security review or vulnerability fix of web, API, backend or desktop UI code (Electron, Tauri), and before writing code for login, sessions, tokens, OAuth/OIDC, access control, SQL or other queries, input handling, file uploads, crypto, TLS, headers, logging or configuration. Training data holds outdated security advice; this cites current requirement, weakness and test ids. Not for Android, iOS, KMP or macOS app code: use mobile-security-guidance."
+---
+
+# Web security guidance (ASVS + CWE + WSTG, loaded on demand)
+
+This skill is a router. The corpus (about 1,400 entries) never sits in context: a small index is searched locally. ASVS and WSTG pages are fetched live from the OWASP GitHub repos, and CWE details come from MITRE's catalog, refreshed weekly.
+
+`$SKILL` below is this skill's base directory. Needs Node 18+ and network access to `raw.githubusercontent.com`.
+
+## How the three sources fit
+
+| Layer | Source | Answers | Id |
+|---|---|---|---|
+| Requirement | **OWASP ASVS 5.0** | *What* must be true, by level L1 to L3 | `ASVS-6.2.1`, chapter `ASVS-V6` |
+| Weakness | **MITRE CWE** | *What goes wrong*, with potential mitigations and detection methods | `CWE-89` |
+| Procedure | **OWASP WSTG** | *How* to test it | `WSTG-INJT-04` |
+
+ASVS requirements double as acceptance criteria for a fix. CWE plays the role MASWE plays on mobile. There's no OWASP equivalent of MASTG's demos for web; use CWE mitigations plus your framework's documented secure API.
+
+## Commands
+
+```sh
+node $SKILL/scripts/sg.mjs search "<goal or bug>" [--platform web|api|backend|desktop] [--mode audit|fix|design] [--kind K]
+node $SKILL/scripts/sg.mjs get <ID>[,<ID>...]       # ASVS/WSTG live page, or CWE with mitigations
+node $SKILL/scripts/sg.mjs trace <ID>                # finding -> ASVS requirement -> CWE -> WSTG test -> fix
+node $SKILL/scripts/sg.mjs related <ID>
+node $SKILL/scripts/sg.mjs checklist web [--chapter V6] [--level 1|2|3]
+node $SKILL/scripts/sg.mjs list <kind>
+node $SKILL/scripts/sg.mjs info [--check]
+```
+
+Kinds `K`: `asvs` (requirement), `asvs-chapter`, `cwe`, `wstg`.
+
+## Pick a mode, then read its playbook
+
+From `$SKILL/references/`, read only what you need:
+
+- **Audit** a web app, API or backend: `audit.md`
+- **Fix** findings (from your audit, a scanner like ZAP or semgrep, or a pentest report): `fix.md`
+- **Design review** before writing code: `design-review.md`
+- **Desktop apps** (Electron, Tauri, WebView2): `desktop.md`
+
+## Rules
+
+1. **Search before answering from memory.** Query by goal, bug class or API: `"password reset token"`, `"SameSite cookie"`, `"parameterized query"`.
+2. **Load little.** Read search summaries first, then `get` only the ids you'll use. Use `trace` instead of searching again.
+3. **Cite ids and links.** Every finding or recommendation names its ASVS requirement, CWE and WSTG ids and the source URL `get` prints. Never invent ids.
+4. **Mark inferred links.** `trace` marks suggestions found by search as `~related by search`. Check them before citing them as a mapping.
+5. **Choose the ASVS level** explicitly (L1 baseline, L2 most apps with user data, L3 high assurance) and say which one you used.
+6. Keep attribution when quoting: ASVS/WSTG are CC BY-SA 4.0; CWE is © MITRE under the CWE Terms of Use.
+7. If a fetch fails, use the index summary, say the content wasn't verified live, and give the URL.
+
+## Disclose usage
+
+When this skill shaped the answer, end with `### OWASP references`: one bullet per id you relied on, with its title and the rule it contributed.
