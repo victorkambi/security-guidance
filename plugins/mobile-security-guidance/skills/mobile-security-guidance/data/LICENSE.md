@@ -1,0 +1,1 @@
+`index.json` is derived from OWASP MASTG, MASVS and MASWE and is licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). See NOTICE.md in https://github.com/victorkambi/security-guidance for sources and attribution.
