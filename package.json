@@ -1,0 +1,14 @@
+{
+  "name": "security-guidance",
+  "private": true,
+  "type": "module",
+  "description": "OWASP mobile (MASVS, MASWE, MASTG) and web (ASVS, CWE, WSTG) security guidance for coding agents, loaded on demand.",
+  "license": "Apache-2.0",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "sources": "bash scripts/fetch-sources.sh sources",
+    "build": "node scripts/build-index.mjs --src sources && node scripts/sync-shared.mjs",
+    "sync": "node scripts/sync-shared.mjs",
+    "test": "node scripts/sync-shared.mjs --check && node --test test/*.test.mjs"
+  }
+}
