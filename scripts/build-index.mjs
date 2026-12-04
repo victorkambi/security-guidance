@@ -1,0 +1,478 @@
+#!/usr/bin/env node
+// Builds the two plugin indexes from local copies of the upstream sources:
+//
+//   plugins/mobile-security-guidance/.../data/index.json   MASVS, MASWE, MASTG
+//   plugins/web-security-guidance/.../data/index.json      ASVS, CWE, WSTG (+ cwe.json details)
+//
+//   node scripts/build-index.mjs --src <dir>
+//
+// <dir> holds clones named mastg, masvs, maswe, ASVS, wstg and cwe/cwec.xml
+// (see scripts/fetch-sources.sh). The indexes hold metadata only (ids, titles,
+// short summaries, links, upstream paths); sg.mjs fetches OWASP pages live.
+
+import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, mkdirSync } from 'node:fs';
+import { join, relative, dirname, basename, sep } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { parseFrontMatter, asList } from './lib/frontmatter.mjs';
+
+const args = Object.fromEntries(
+  process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1]]] : acc), []),
+);
+const SRC = args.src ?? 'sources';
+const OUT = {
+  mobile: 'plugins/mobile-security-guidance/skills/mobile-security-guidance/data',
+  web: 'plugins/web-security-guidance/skills/web-security-guidance/data',
+};
+
+const REPOS = {
+  mastg: { repo: 'OWASP/mastg', dir: 'mastg', web: 'https://mas.owasp.org/MASTG' },
+  masvs: { repo: 'OWASP/masvs', dir: 'masvs', web: 'https://mas.owasp.org/MASVS' },
+  maswe: { repo: 'OWASP/maswe', dir: 'maswe', web: 'https://mas.owasp.org/MASWE' },
+  asvs: { repo: 'OWASP/ASVS', dir: 'ASVS', web: 'https://github.com/OWASP/ASVS/blob' },
+  wstg: { repo: 'OWASP/wstg', dir: 'wstg', web: 'https://owasp.org/www-project-web-security-testing-guide/latest' },
+};
+
+const git = (dir, ...a) => {
+  try {
+    return execFileSync('git', ['-C', dir, ...a], { encoding: 'utf8' }).trim();
+  } catch {
+    return null;
+  }
+};
+
+const walk = (dir) => {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(p).isDirectory() ? walk(p) : [p];
+  });
+};
+
+const posix = (p) => p.split(sep).join('/');
+
+// ---------- text helpers ----------
+const stripMd = (s) =>
+  s
+    .replace(/\{\{[^}]*\}\}/g, '')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/@(MAS[A-Z]+-[A-Z]+-\d+|MASWE-\d+)/g, '$1')
+    .replace(/[*_]{1,2}([^*_]+)[*_]{1,2}/g, '$1')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** First prose paragraph, optionally after a given heading. */
+const summarize = (body, max = 260) => {
+  const blocks = body.replace(/\r\n/g, '\n').split(/\n\s*\n/);
+  for (const b of blocks) {
+    const t = b.trim();
+    if (!t || t.startsWith('#') || t.startsWith('|') || t.startsWith('```') || t.startsWith('{{') || t.startsWith('!') || t.startsWith('<') || t.startsWith('>')) continue;
+    if (/^[-*\d]/.test(t) && t.split('\n').length > 1 && !/[a-z]\.\s/.test(t)) continue;
+    const s = stripMd(t);
+    if (s.length < 25) continue;
+    return s.length > max ? s.slice(0, max - 1).replace(/\s+\S*$/, '') + '…' : s;
+  }
+  return '';
+};
+
+/** Code identifiers in backticks: the API names an auditor would grep for. */
+const codeTerms = (body, limit = 14) => {
+  const counts = new Map();
+  for (const m of body.matchAll(/`([^`\n]{3,60})`/g)) {
+    const t = m[1].trim();
+    if (/\s/.test(t) && t.split(/\s+/).length > 3) continue;
+    if (/^(true|false|null|yes|no)$/i.test(t)) continue;
+    if (/\.(sh|txt|md|yml|yaml)$|^\.\//.test(t)) continue;
+    counts.set(t, (counts.get(t) ?? 0) + 1);
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([t]) => t);
+};
+
+const platformsOf = (v) => asList(v).map((p) => String(p).toLowerCase());
+const statusOf = (d) => (d.status ? String(d.status).toLowerCase() : undefined);
+const masvsCatFromPath = (p) => (p.match(/MASVS-[A-Z]+/) ?? [])[0];
+
+let entries = []; // the index currently being filled (mobile or web)
+const add = (e) => {
+  for (const k of Object.keys(e)) {
+    const v = e[k];
+    if (v == null || v === '' || (Array.isArray(v) && v.length === 0)) delete e[k];
+  }
+  entries.push(e);
+};
+
+// ---------- MASTG ----------
+const KIND_DIRS = [
+  ['tests-beta', 'test'],
+  ['tests', 'test-v1'],
+  ['techniques', 'technique'],
+  ['tools', 'tool'],
+  ['knowledge', 'knowledge'],
+  ['best-practices', 'best-practice'],
+  ['apps', 'app'],
+];
+
+function indexMastg(root) {
+  for (const [dir, kind] of KIND_DIRS) {
+    for (const file of walk(join(root, dir))) {
+      if (!file.endsWith('.md') || basename(file) === 'index.md') continue;
+      const { data, body } = parseFrontMatter(readFileSync(file, 'utf8'));
+      const id = data.id ?? basename(file, '.md');
+      if (!/^MASTG-/.test(id)) continue;
+      const path = posix(relative(root, file));
+      const status = kind === 'test-v1' ? 'deprecated' : statusOf(data);
+      add({
+        id,
+        kind,
+        title: data.title,
+        platforms: platformsOf(data.platform),
+        masvs: masvsCatFromPath(path) ?? data.masvs_category,
+        masvs_v2: asList(data.masvs_v2_id),
+        status,
+        summary: kind === 'test-v1' ? undefined : summarize(body),
+        terms: kind === 'test-v1' ? undefined : [...new Set([...asList(data.apis), ...codeTerms(body)])].slice(0, 16),
+        type: asList(data.type),
+        profiles: asList(data.profiles),
+        maswe: asList(data.maswe),
+        best: asList(data['best-practices']),
+        knowledge: asList(data.knowledge),
+        covered_by: asList(data.covered_by),
+        prerequisites: asList(data.prerequisites),
+        src: 'mastg',
+        path,
+      });
+    }
+  }
+  // Demos: one directory per demo, the .md plus its sample files.
+  for (const file of walk(join(root, 'demos'))) {
+    if (!/MASTG-DEMO-\d+\.md$/.test(file)) continue;
+    const { data, body } = parseFrontMatter(readFileSync(file, 'utf8'));
+    const dir = dirname(file);
+    const files = readdirSync(dir).filter((n) => !n.endsWith('.md') && statSync(join(dir, n)).isFile());
+    const path = posix(relative(root, file));
+    add({
+      id: data.id ?? basename(file, '.md'),
+      kind: 'demo',
+      title: data.title,
+      platforms: platformsOf(data.platform),
+      masvs: masvsCatFromPath(path),
+      status: statusOf(data),
+      summary: summarize(body),
+      terms: codeTerms(body, 8),
+      code: asList(data.code),
+      demo_kind: data.kind,
+      test: asList(data.test),
+      files,
+      src: 'mastg',
+      path,
+    });
+  }
+}
+
+// ---------- MASVS ----------
+function indexMasvs(root) {
+  for (const file of walk(join(root, 'controls'))) {
+    if (!file.endsWith('.md')) continue;
+    const text = readFileSync(file, 'utf8');
+    const id = basename(file, '.md');
+    const control = (text.match(/## Control\s+([\s\S]*?)\n\s*\n/) ?? [])[1];
+    const desc = (text.match(/## Description\s+([\s\S]*?)(\n\s*\n|$)/) ?? [])[1] ?? '';
+    add({
+      id,
+      kind: 'masvs-control',
+      title: control ? stripMd(control) : id,
+      platforms: ['android', 'ios'],
+      masvs: id.replace(/-\d+$/, ''),
+      summary: summarize(desc),
+      src: 'masvs',
+      path: posix(relative(root, file)),
+    });
+  }
+}
+
+// ---------- MASWE ----------
+function indexMaswe(root) {
+  for (const file of walk(join(root, 'weaknesses'))) {
+    if (!/MASWE-\d+\.md$/.test(file)) continue;
+    const { data, body } = parseFrontMatter(readFileSync(file, 'utf8'));
+    const m = data.mappings ?? {};
+    const path = posix(relative(root, file));
+    add({
+      id: data.id ?? basename(file, '.md'),
+      kind: 'weakness',
+      title: data.title,
+      platforms: platformsOf(data.platform),
+      masvs: masvsCatFromPath(path),
+      masvs_v2: asList(m['masvs-v2']),
+      cwe: asList(m.cwe).map((c) => `CWE-${c}`),
+      status: statusOf(data),
+      profiles: asList(data.profiles),
+      summary: data.requirement ? stripMd(String(data.requirement)) : summarize(body),
+      terms: codeTerms(body, 10),
+      src: 'maswe',
+      path,
+    });
+  }
+}
+
+// ---------- ASVS 5.0 (one entry per chapter and per requirement) ----------
+function indexAsvs(root) {
+  const versions = existsSync(root) ? readdirSync(root).filter((d) => /^\d+\.\d+(\.\d+)?$/.test(d)) : [];
+  const ver = versions.sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).pop();
+  if (!ver) return null;
+  const dir = join(root, ver, 'en');
+  for (const file of readdirSync(dir).sort()) {
+    const m = file.match(/^0x\d+-V(\d+)-(.+)\.md$/);
+    if (!m) continue;
+    const text = readFileSync(join(dir, file), 'utf8');
+    const chapter = `V${m[1]}`;
+    const path = `${ver}/en/${file}`;
+    const objective = (text.match(/## Control Objective\s+([\s\S]*?)\n## /) ?? [])[1] ?? '';
+    add({
+      id: `ASVS-${chapter}`,
+      kind: 'asvs-chapter',
+      title: m[2].replace(/-/g, ' '),
+      platforms: ['web'],
+      chapter,
+      summary: summarize(objective),
+      src: 'asvs',
+      path,
+    });
+    let section = '';
+    for (const line of text.split('\n')) {
+      const h = line.match(/^## (V\d+\.\d+) (.+)/);
+      if (h) section = `${h[1]} ${h[2].trim()}`;
+      const r = line.match(/^\|\s*\*\*(\d+\.\d+\.\d+)\*\*\s*\|\s*(.+?)\s*\|\s*(\d)\s*\|\s*$/);
+      if (!r) continue;
+      add({
+        id: `ASVS-${r[1]}`,
+        kind: 'asvs-requirement',
+        title: section,
+        platforms: ['web'],
+        chapter,
+        level: Number(r[3]),
+        summary: stripMd(r[2]),
+        src: 'asvs',
+        path,
+      });
+    }
+  }
+  return ver;
+}
+
+// ---------- WSTG ----------
+function indexWstg(root) {
+  for (const file of walk(join(root, 'document'))) {
+    if (!file.endsWith('.md') || basename(file) === 'README.md') continue;
+    const text = readFileSync(file, 'utf8');
+    const id = (text.match(/\|\s*(WSTG-[A-Z]+-\d+)\s*\|/) ?? [])[1];
+    if (!id) continue;
+    const title = (text.match(/^# (.+)$/m) ?? [])[1];
+    const summary = summarize((text.split(/## Summary/)[1] ?? text).split(/\n## /)[0]);
+    const path = posix(relative(root, file));
+    add({
+      id,
+      kind: 'wstg-test',
+      title,
+      platforms: ['web'],
+      chapter: path.split('/')[1],
+      summary,
+      terms: codeTerms(text, 8),
+      cwe: [...new Set([...text.matchAll(/CWE-(\d+)/g)].map((m) => `CWE-${m[1]}`))],
+      src: 'wstg',
+      path,
+    });
+  }
+}
+
+// ---------- CWE (MITRE) ----------
+const xmlText = (s) =>
+  (s ?? '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+const cut = (s, n) => (s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s);
+
+/** @returns {{ version?: string, date?: string, details: Record<string, any> }} */
+function indexCwe(file) {
+  if (!existsSync(file)) {
+    console.error(`missing ${file}: run scripts/fetch-sources.sh`);
+    process.exit(1);
+  }
+  const xml = readFileSync(file, 'utf8');
+  const cat = xml.match(/<Weakness_Catalog[^>]*Version="([^"]+)"[^>]*Date="([^"]+)"/) ?? [];
+  const details = {};
+  for (const m of xml.matchAll(/<Weakness ID="(\d+)" Name="([^"]+)" Abstraction="([^"]+)"[^>]*Status="([^"]+)"[^>]*>([\s\S]*?)<\/Weakness>/g)) {
+    const [, num, name, abstraction, status, body] = m;
+    if (status === 'Deprecated' || status === 'Obsolete') continue;
+    const id = `CWE-${num}`;
+    const tech = [...body.matchAll(/<Technology (?:Name|Class)="([^"]+)"/g)].map((x) => x[1]);
+    const web = tech.some((t) => /Web/.test(t));
+    const parents = [...body.matchAll(/<Related_Weakness Nature="ChildOf" CWE_ID="(\d+)" View_ID="1000"/g)].map((x) => `CWE-${x[1]}`);
+    const alt = [...body.matchAll(/<Alternate_Term>\s*<Term>([^<]+)<\/Term>/g)].map((x) => x[1]);
+    add({
+      id,
+      kind: 'cwe',
+      title: xmlText(name),
+      platforms: web ? ['generic', 'web'] : ['generic'],
+      abstraction,
+      status: status === 'Stable' ? undefined : status.toLowerCase(),
+      summary: cut(xmlText((body.match(/<Description>([\s\S]*?)<\/Description>/) ?? [])[1]), 300),
+      terms: alt.slice(0, 6),
+      parents: [...new Set(parents)],
+      src: 'cwe',
+      path: `data/definitions/${num}.html`,
+    });
+    const mitigations = [...body.matchAll(/<Mitigation[^>]*>([\s\S]*?)<\/Mitigation>/g)].slice(0, 8).map((x) => ({
+      phase: [...x[1].matchAll(/<Phase>([^<]+)<\/Phase>/g)].map((p) => p[1]).join(', '),
+      strategy: xmlText((x[1].match(/<Strategy>([\s\S]*?)<\/Strategy>/) ?? [])[1]),
+      text: cut(xmlText((x[1].match(/<Description>([\s\S]*?)<\/Description>/) ?? [])[1]), 700),
+    }));
+    const detection = [...body.matchAll(/<Detection_Method[^>]*>([\s\S]*?)<\/Detection_Method>/g)].slice(0, 4).map((x) => ({
+      method: xmlText((x[1].match(/<Method>([\s\S]*?)<\/Method>/) ?? [])[1]),
+      text: cut(xmlText((x[1].match(/<Description>([\s\S]*?)<\/Description>/) ?? [])[1]), 400),
+    }));
+    const extended = cut(xmlText((body.match(/<Extended_Description>([\s\S]*?)<\/Extended_Description>/) ?? [])[1]), 900);
+    const examples = [...body.matchAll(/<Demonstrative_Example[^>]*>([\s\S]*?)<\/Demonstrative_Example>/g)].length;
+    details[id] = { extended, mitigations, detection, examples };
+  }
+  return { version: cat[1], date: cat[2], details };
+}
+
+// ASVS 5.0 dropped the CWE column. Its repo keeps the last mapping, keyed by the
+// pre-renumbering "5.0.be" ids, plus a be -> 5.0.0 id map. Join the two.
+function asvsCweMap(root) {
+  const dir = join(root, '5.0', 'mappings');
+  const cweFile = join(dir, 'v5.0.be_cwe_mapping.json');
+  const mapFile = join(dir, 'mapping_v5.0.be_to_v5.0.0.yml');
+  if (!existsSync(cweFile) || !existsSync(mapFile)) return new Map();
+  const be = JSON.parse(readFileSync(cweFile, 'utf8'));
+  const out = new Map();
+  for (const line of readFileSync(mapFile, 'utf8').split('\n')) {
+    const m = line.match(/^v5\.0\.be-([\d.]+):\s*v5\.0\.0-([\d.]+)/);
+    if (!m || !be[`v5.0.be-${m[1]}`]) continue;
+    const ids = String(be[`v5.0.be-${m[1]}`]).split(/[,\s]+/).filter(Boolean).map((c) => `CWE-${c}`);
+    out.set(`ASVS-${m[2]}`, [...new Set([...(out.get(`ASVS-${m[2]}`) ?? []), ...ids])]);
+  }
+  return out;
+}
+
+// No official ASVS <-> WSTG mapping exists. This is a curated chapter-level map
+// so `trace` can point from a requirement to the WSTG category that tests it.
+const ASVS_TO_WSTG = {
+  V1: ['11-Injection', '15-Client-side'],
+  V2: ['14-Business_Logic', '11-Injection'],
+  V3: ['15-Client-side'],
+  V4: ['16-API_Testing'],
+  V5: ['14-Business_Logic', '06-Configuration_and_Deployment_Management'],
+  V6: ['08-Authentication', '07-Identity_Management'],
+  V7: ['10-Session_Management'],
+  V8: ['09-Authorization'],
+  V9: ['10-Session_Management'],
+  V10: ['09-Authorization', '08-Authentication'],
+  V11: ['13-Weak_Cryptography'],
+  V12: ['13-Weak_Cryptography'],
+  V13: ['06-Configuration_and_Deployment_Management', '05-Information_Gathering'],
+  V14: ['06-Configuration_and_Deployment_Management', '13-Weak_Cryptography'],
+  V15: ['11-Injection', '14-Business_Logic'],
+  V16: ['12-Error_Handling'],
+  V17: ['15-Client-side'],
+};
+
+// ---------- reverse links ----------
+function link() {
+  const byId = new Map(entries.map((e) => [e.id, e]));
+  const push = (id, field, v) => {
+    const e = byId.get(id);
+    if (!e) return;
+    e[field] ??= [];
+    if (!e[field].includes(v)) e[field].push(v);
+  };
+  for (const e of entries) {
+    if (e.kind === 'test') {
+      e.maswe?.forEach((w) => push(w, 'tests', e.id));
+      e.best?.forEach((b) => push(b, 'tests', e.id));
+    }
+    if (e.kind === 'demo') e.test?.forEach((t) => push(t, 'demos', e.id));
+    if (e.kind === 'weakness') e.masvs_v2?.forEach((c) => push(c, 'maswe', e.id));
+    if (e.kind === 'asvs-requirement') e.cwe?.forEach((c) => push(c, 'asvs', e.id));
+    if (e.kind === 'wstg-test') e.cwe?.forEach((c) => push(c, 'wstg', e.id));
+  }
+  // Tests inherit their MASVS controls from their weaknesses.
+  for (const e of entries) {
+    if (e.kind === 'test' && e.maswe) {
+      const ctl = new Set(e.maswe.flatMap((w) => byId.get(w)?.masvs_v2 ?? []));
+      if (ctl.size) e.masvs_v2 = [...ctl];
+    }
+    // Drop CWE links that point outside the catalog (categories, deprecated ids).
+    if (e.kind === 'wstg-test' || e.kind === 'asvs-requirement') {
+      if (e.cwe) e.cwe = e.cwe.filter((c) => byId.has(c));
+      if (!e.cwe?.length) delete e.cwe;
+    }
+    for (const f of ['tests', 'demos', 'maswe', 'asvs', 'wstg']) if (e[f]) e[f].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  }
+}
+
+// ---------- main ----------
+const sources = {};
+for (const [key, r] of Object.entries(REPOS)) {
+  const dir = join(SRC, r.dir);
+  if (!existsSync(dir)) {
+    console.error(`missing source clone: ${dir}`);
+    process.exit(1);
+  }
+  // Shallow clones carry no tags, so ask the remote. Release tags only (v1.2.3, v5.0.0_release).
+  const tags = (git(dir, 'ls-remote', '--tags', '--refs', 'origin') ?? '')
+    .split('\n')
+    .map((l) => l.split('refs/tags/')[1])
+    .filter((t) => t && /^v?\d+(\.\d+)*(_release)?$/.test(t))
+    .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+  sources[key] = {
+    repo: r.repo,
+    branch: git(dir, 'rev-parse', '--abbrev-ref', 'HEAD') ?? 'master',
+    commit: git(dir, 'rev-parse', 'HEAD'),
+    committed: git(dir, 'log', '-1', '--format=%cs'),
+    latest_tag: tags[0],
+    web: r.web,
+  };
+}
+
+const ORDER = ['masvs-control', 'weakness', 'test', 'best-practice', 'knowledge', 'demo', 'technique', 'tool', 'app', 'test-v1', 'asvs-chapter', 'asvs-requirement', 'cwe', 'wstg-test'];
+
+function write(profile, srcKeys, license, extra = {}) {
+  entries.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.id.localeCompare(b.id, undefined, { numeric: true }));
+  const counts = entries.reduce((acc, e) => ((acc[e.kind] = (acc[e.kind] ?? 0) + 1), acc), {});
+  const index = { schema: 2, profile, license, sources: Object.fromEntries(srcKeys.map((k) => [k, sources[k]])), counts, ...extra };
+  mkdirSync(OUT[profile], { recursive: true });
+  // One entry per line: compact, but diffs stay readable in the weekly commit.
+  const json = `{\n${Object.entries(index)
+    .map(([k, v]) => `"${k}":${JSON.stringify(v)},`)
+    .join('\n')}\n"entries":[\n${entries.map((e) => JSON.stringify(e)).join(',\n')}\n]}\n`;
+  writeFileSync(join(OUT[profile], 'index.json'), json);
+  console.log(`${profile}: ${entries.length} entries`, counts);
+}
+
+// Mobile: MASVS -> MASWE -> MASTG.
+entries = [];
+indexMastg(join(SRC, REPOS.mastg.dir));
+indexMasvs(join(SRC, REPOS.masvs.dir));
+indexMaswe(join(SRC, REPOS.maswe.dir));
+link();
+write('mobile', ['mastg', 'masvs', 'maswe'], 'Derived from OWASP MASTG, MASVS and MASWE. CC BY-SA 4.0. See NOTICE.md.');
+
+// Web: ASVS -> CWE -> WSTG.
+entries = [];
+sources.asvs.version = indexAsvs(join(SRC, REPOS.asvs.dir));
+const cweMap = asvsCweMap(join(SRC, REPOS.asvs.dir));
+for (const e of entries) {
+  if (e.kind === 'asvs-requirement' && cweMap.has(e.id)) e.cwe = cweMap.get(e.id);
+  if (e.kind === 'asvs-chapter') e.wstg_categories = ASVS_TO_WSTG[e.chapter];
+}
+indexWstg(join(SRC, REPOS.wstg.dir));
+const cwe = indexCwe(join(SRC, 'cwe', 'cwec.xml'));
+sources.cwe = { repo: 'MITRE CWE', version: cwe.version, committed: cwe.date, web: 'https://cwe.mitre.org' };
+link();
+write('web', ['asvs', 'wstg', 'cwe'], 'Derived from OWASP ASVS and WSTG (CC BY-SA 4.0) and MITRE CWE (CWE Terms of Use). See NOTICE.md.');
+writeFileSync(join(OUT.web, 'cwe.json'), `{\n${Object.entries(cwe.details).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(',\n')}\n}\n`);
