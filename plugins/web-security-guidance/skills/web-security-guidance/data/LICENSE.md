@@ -1,0 +1,1 @@
+`index.json` is derived from OWASP ASVS and WSTG (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/) and MITRE CWE. `cwe.json` and the CWE entries are excerpts of the CWE™ list, © The MITRE Corporation, reproduced under the CWE Terms of Use (https://cwe.mitre.org/about/termsofuse.html). See NOTICE.md in https://github.com/victorkambi/security-guidance.
