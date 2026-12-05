@@ -7,14 +7,14 @@
       "name": "mobile-security-guidance",
       "source": "./plugins/mobile-security-guidance",
       "description": "OWASP MASVS → MASWE → MASTG: audit, fix and design review for Android, iOS, KMP and macOS.",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "category": "security"
     },
     {
       "name": "web-security-guidance",
       "source": "./plugins/web-security-guidance",
       "description": "OWASP ASVS → MITRE CWE → OWASP WSTG: audit, fix and design review for web apps, APIs and backends.",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "category": "security"
     }
   ]

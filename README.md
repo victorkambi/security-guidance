@@ -39,13 +39,14 @@ Each corpus is over 1,000 entries, too big to keep in an agent's context. So eac
 SKILL.md (router, ~60 lines, the only part always loaded)
   └─ references/<mode>.md       loaded only for the mode in use
   └─ scripts/sg.mjs search ...  BM25 over data/index.json (ids, titles, summaries, API names, links)
-       └─ get <ID>              fetches that one page live from github.com/OWASP/*
+       └─ get <ID>              fetches that one page from github.com/OWASP/* at the pinned revision
        └─ trace <ID>            walks requirement → weakness → test → fix in one call
 ```
 
 - The indexes hold metadata only, built from the YAML front matter and tables the upstream repos already have. The agent never reads them directly.
-- OWASP pages are fetched at query time from the upstream default branch (cached 24 h, with a fallback to the indexed commit if a file moved), so the text is always current.
-- A weekly GitHub Action rebuilds both indexes from upstream (including the latest CWE release) and commits them when they change.
+- Every upstream source is pinned in [`sources.lock.json`](sources.lock.json): a release tag where OWASP tags releases, a commit where it doesn't. `get` fetches pages at those exact commits (cached 24 h), so a given version of these plugins always returns the same text. `get --live` reads the newest upstream text instead.
+- `get` also tidies each page for an agent: MkDocs notes and tabs become plain Markdown, images and HTML comments go, and links to other indexed pages become ids. `--raw` skips that.
+- A weekly GitHub Action moves the branch-tracked pins (WSTG, MASTG for now) and the CWE catalog, rebuilds both indexes and commits when they change. Tag-tracked pins (MASVS, MASWE, ASVS) move only on purpose; see [Upstream versions](#upstream-versions).
 
 A typical lookup costs 2 to 5k tokens instead of the whole corpus.
 
@@ -87,6 +88,31 @@ node $W checklist web --chapter V8 --level 2
 
 MASTG covers Android and iOS only: macOS reuses the iOS material and desktop apps combine both plugins. The skills say so in their output.
 
+## Upstream versions
+
+Each release of these plugins maps to one set of upstream revisions. `node scripts/sg.mjs info` prints it, for example:
+
+```
+Upstream: MASTG master@6ebc1aa · MASVS v2.1.0 (8e133d0) · MASWE v1.0.0 (308b82b)
+Upstream: ASVS v5.0.0_release (5cf9b03) · WSTG master@e89dbd9 · CWE 4.14
+```
+
+| Source | Tracks | Why |
+|---|---|---|
+| MASVS, MASWE, ASVS | release tags | Stable, tagged releases. |
+| MASTG | `master` for now | MASWE v1.0.0 renumbered its ids. MASTG v2.0.0 predates that and points at the old numbers, so it can't be paired with MASWE v1.0.0. Switch to the next MASTG tag once it exists: `node scripts/lock.mjs set mastg <tag>`. |
+| WSTG | `master` | The newest tag, v4.2, is from 2020. |
+| CWE | numbered catalog releases | Pinned by version and sha256. |
+
+Versioning: an upstream release that renames or removes ids bumps the major version here, new upstream content the minor, index or wording fixes the patch.
+
+```sh
+node scripts/lock.mjs status              # pins vs. newest upstream
+node scripts/lock.mjs update masvs        # adopt the newest release of one source
+node scripts/lock.mjs set mastg v2.1.0    # pin a specific tag or branch
+npm run sources && npm run build && npm test
+```
+
 ## Repository layout
 
 ```
@@ -95,8 +121,9 @@ AGENTS.md                     instructions for agents working on this repo
 plugins/
   mobile-security-guidance/   .claude-plugin/plugin.json, skills/mobile-security-guidance/{SKILL.md, references/, scripts/sg.mjs, data/, evals/}
   web-security-guidance/      .claude-plugin/plugin.json, skills/web-security-guidance/{SKILL.md, references/, scripts/sg.mjs, data/, evals/}
+sources.lock.json             the upstream revisions both indexes are built from
 shared/sg.mjs                 the CLI, copied into each plugin by scripts/sync-shared.mjs
-scripts/                      fetch-sources.sh, build-index.mjs, sync-shared.mjs
+scripts/                      lock.mjs, fetch-sources.sh, build-index.mjs, sync-shared.mjs
 .github/workflows/            CI and the weekly index refresh
 test/
 ```
@@ -104,7 +131,8 @@ test/
 ## Develop
 
 ```sh
-npm run sources   # clone OWASP repos and download the CWE catalog into ./sources
+npm run lock      # compare the pins in sources.lock.json with upstream
+npm run sources   # check out the pinned OWASP revisions and CWE catalog into ./sources
 npm run build     # rebuild both indexes and sync the CLI into the plugins
 npm test
 ```
