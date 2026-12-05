@@ -1,5 +1,7 @@
 # security-guidance
 
+[![CI](https://github.com/victorkambi/security-guidance/actions/workflows/ci.yml/badge.svg)](https://github.com/victorkambi/security-guidance/actions/workflows/ci.yml) [![Refresh indexes](https://github.com/victorkambi/security-guidance/actions/workflows/refresh-index.yml/badge.svg)](https://github.com/victorkambi/security-guidance/actions/workflows/refresh-index.yml)
+
 OWASP security guidance for coding agents, loaded on demand. One marketplace, two plugins:
 
 | Plugin | Covers | Requirement → Weakness → Test / Fix |
@@ -14,6 +16,21 @@ Each plugin does four jobs:
 3. **Design review** before writing code: pick the mechanism the guidance recommends and write down what the code must meet.
 4. **Reference** (mobile): find the MASTG demo for an API, secure or vulnerable, and adapt it.
 
+## What this is and isn't
+
+These plugins are **guidance, not a scanner**. They give an agent the right standard, weakness and test for what it is looking at, and a consistent way to report it. They don't execute the app, prove exploitability, or replace testing.
+
+| Use | For |
+|---|---|
+| These plugins | Reviewing code and designs against OWASP/CWE, naming findings with official ids, choosing a fix, writing acceptance criteria |
+| SAST (Semgrep, CodeQL) | Exhaustive pattern and data-flow search across a codebase |
+| Mobile scanners (MobSF) | Static and dynamic analysis of built APKs/IPAs |
+| DAST (OWASP ZAP, Burp) | Exercising a running web app or API |
+| Dependency scanners (`npm audit`, OSV-Scanner, Dependabot, Trivy) | Known-vulnerable libraries |
+| Runtime testing (Frida, objection, a proxy, a debugger) | Confirming what the code does on a device or server |
+
+Feed scanner and pentest output into the **fix** mode; the agent treats it as evidence to triage, not as findings to copy. Every report follows one contract ([`references/report.md`](plugins/web-security-guidance/skills/web-security-guidance/references/report.md), the same in both skills): each finding is classified as *vulnerability*, *missing requirement*, *hardening*, *context-dependent* or *needs runtime verification*, carries its evidence and confidence, marks which ids are official mappings and which are the agent's inference, and the report lists its assumptions and what was not inspected. A clean review means "nothing found in what was read", not "secure".
+
 ## How the standards fit together
 
 Both stacks have the same three layers. It helps to think of them as interface, failure mode and implementation:
@@ -21,7 +38,7 @@ Both stacks have the same three layers. It helps to think of them as interface, 
 | Layer | Mobile | Web | Role |
 |---|---|---|---|
 | **Requirement** (what must be true) | MASVS: 24 controls, e.g. `MASVS-STORAGE-1` *"The app securely stores sensitive data."* | ASVS 5.0: ~345 requirements in 17 chapters, levels L1 to L3, e.g. `ASVS-6.2.1` | Scope, audit checklist, acceptance criteria |
-| **Weakness** (what goes wrong) | MASWE: ~80 weaknesses with modes of introduction and mitigations, mapped to MASVS and CWE | CWE: ~940 weaknesses with mitigations and detection methods | Names the finding; gives the fix strategy |
+| **Weakness** (what goes wrong) | MASWE: ~80 weaknesses with modes of introduction and mitigations, mapped to MASVS and CWE | CWE 5.0: ~950 active weaknesses with mitigations and detection methods (deprecated ones kept as pointers to their replacements) | Names the finding; gives the fix strategy |
 | **Procedure** (how to test / build) | MASTG: tests per platform, best practices, demos with Kotlin/Swift code | WSTG: ~135 test procedures | Confirms the bug; verifies the fix |
 
 So, to the common questions:
@@ -46,7 +63,8 @@ SKILL.md (router, ~60 lines, the only part always loaded)
 - The indexes hold metadata only, built from the YAML front matter and tables the upstream repos already have. The agent never reads them directly.
 - Every upstream source is pinned in [`sources.lock.json`](sources.lock.json): a release tag where OWASP tags releases, a commit where it doesn't. `get` fetches pages at those exact commits (cached 24 h), so a given version of these plugins always returns the same text. `get --live` reads the newest upstream text instead.
 - `get` also tidies each page for an agent: MkDocs notes and tabs become plain Markdown, images and HTML comments go, and links to other indexed pages become ids. `--raw` skips that.
-- A weekly GitHub Action moves the branch-tracked pins (WSTG, MASTG for now) and the CWE catalog, rebuilds both indexes and commits when they change. Tag-tracked pins (MASVS, MASWE, ASVS, TCASVS) move only on purpose; see [Upstream versions](#upstream-versions).
+- A weekly GitHub Action moves the branch-tracked pins (WSTG, MASTG for now) and CWE releases within the pinned major version, rebuilds both indexes and commits when they change. Tag-tracked pins (MASVS, MASWE, ASVS, TCASVS) and new CWE major versions move only on purpose: the Action opens an issue when one is available, with the freshness report and the id diff. See [Upstream versions](#upstream-versions).
+- The CWE catalog is verified against the sha256 in the lock file before it is parsed; a missing or wrong checksum stops the build.
 
 A typical lookup costs 2 to 5k tokens instead of the whole corpus.
 
@@ -78,7 +96,7 @@ W=plugins/web-security-guidance/skills/web-security-guidance/scripts/sg.mjs
 
 node $M search "store refresh token" --mode design --platform kmp
 node $M trace MASTG-TEST-0287            # control → weakness → tests → best practice → demos
-node $M get MASTG-BEST-0050,MASTG-DEMO-0060
+node $M get MASTG-BEST-0050
 node $M checklist android --profile L2
 
 node $W trace CWE-89                     # ASVS requirement → CWE → WSTG test → mitigations
@@ -94,7 +112,7 @@ Each release of these plugins maps to one set of upstream revisions. `node scrip
 
 ```
 Upstream: MASTG master@6ebc1aa · MASVS v2.1.0 (8e133d0) · MASWE v1.0.0 (308b82b)
-Upstream: ASVS v5.0.0_release (5cf9b03) · TCASVS v5.0.2 (9c05d7a) · WSTG master@e89dbd9 · CWE 4.14
+Upstream: ASVS v5.0.0_release (5cf9b03) · TCASVS v5.0.2 (9c05d7a) · WSTG master@e89dbd9 · CWE 5.0
 ```
 
 | Source | Tracks | Why |
@@ -102,16 +120,19 @@ Upstream: ASVS v5.0.0_release (5cf9b03) · TCASVS v5.0.2 (9c05d7a) · WSTG maste
 | MASVS, MASWE, ASVS, TCASVS | release tags | Stable, tagged releases. |
 | MASTG | `master` for now | MASWE v1.0.0 renumbered its ids. MASTG v2.0.0 predates that and points at the old numbers, so it can't be paired with MASWE v1.0.0. Switch to the next MASTG tag once it exists: `node scripts/lock.mjs set mastg <tag>`. |
 | WSTG | `master` | The newest tag, v4.2, is from 2020. |
-| CWE | numbered catalog releases | Pinned by version and sha256. |
+| CWE | numbered catalog releases | Pinned by version and sha256; the build fails closed on a mismatch. 5.0 changed the XML schema (8.0), so new majors are adopted on purpose. |
 
 Versioning: an upstream release that renames or removes ids bumps the major version here, new upstream content the minor, index or wording fixes the patch.
 
 ```sh
-node scripts/lock.mjs status              # pins vs. newest upstream
+node scripts/lock.mjs status              # pins vs. newest upstream (--markdown, --json, --strict)
 node scripts/lock.mjs update masvs        # adopt the newest release of one source
 node scripts/lock.mjs set mastg v2.1.0    # pin a specific tag or branch
 npm run sources && npm run build && npm test
+node scripts/index-diff.mjs --against HEAD   # what the move added, removed, deprecated or retitled
 ```
+
+The full adoption process, the status report fields and the compatibility notes are in [docs/UPSTREAM.md](docs/UPSTREAM.md).
 
 ## Repository layout
 
@@ -123,8 +144,10 @@ plugins/
   web-security-guidance/      .claude-plugin/plugin.json, skills/web-security-guidance/{SKILL.md, references/, scripts/sg.mjs, data/, evals/}
 sources.lock.json             the upstream revisions both indexes are built from
 shared/sg.mjs                 the CLI, copied into each plugin by scripts/sync-shared.mjs
-scripts/                      lock.mjs, fetch-sources.sh, build-index.mjs, sync-shared.mjs
-.github/workflows/            CI and the weekly index refresh
+scripts/                      lock.mjs, fetch-sources.sh, build-index.mjs, index-diff.mjs, evals.mjs, sync-shared.mjs
+shared/references/report.md   the report contract, copied into each skill
+docs/                         UPSTREAM.md (pinning and adoption), EVALS.md (eval cases and model runs)
+.github/workflows/            CI, the weekly index refresh, and the manual model-eval run
 test/
 ```
 
@@ -134,10 +157,12 @@ test/
 npm run lock      # compare the pins in sources.lock.json with upstream
 npm run sources   # check out the pinned OWASP revisions and CWE catalog into ./sources
 npm run build     # rebuild both indexes and sync the CLI into the plugins
-npm test
+npm test          # source integrity, index integrity, CLI and eval-case validation; runs no model
 ```
 
-Edit the CLI in `shared/sg.mjs`, then `npm run sync`. CI fails if a plugin's copy is stale.
+Behavioural evals (33 cases across mobile, web and desktop, including negative cases) run an agent against fixtures and are billed, so they only run by hand: see [docs/EVALS.md](docs/EVALS.md). Passing tests or evals show the skills behave as designed; they are not evidence that any code is secure.
+
+Edit the CLI in `shared/sg.mjs` and the report contract in `shared/references/report.md`, then `npm run sync`. CI fails if a plugin's copy is stale.
 
 ## License
 

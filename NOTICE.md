@@ -21,12 +21,12 @@ Copyright © the respective OWASP project leaders and contributors. The indexes 
 
 ## MITRE CWE
 
-The CWE entries in the web index and `cwe.json` are excerpts of the Common Weakness Enumeration (CWE™), reproduced under the [CWE Terms of Use](https://cwe.mitre.org/about/termsofuse.html):
+The CWE entries in the web index and `cwe.json` (CWE 5.0, pinned with its sha256 in `sources.lock.json`), and the small catalog excerpt used as a parser test fixture in `test/fixtures/cwe/`, are excerpts of the Common Weakness Enumeration (CWE™), reproduced under the [CWE Terms of Use](https://cwe.mitre.org/about/termsofuse.html):
 
 > Copyright © 2006–2026, The MITRE Corporation. CWE, CWSS, CWRAF, and the CWE logo are trademarks of The MITRE Corporation.
 >
 > CWE Usage: MITRE hereby grants you a non-exclusive, royalty-free license to use CWE for research, development, and commercial purposes. Any copy you make for such purposes is authorized on the condition that you reproduce MITRE's copyright designation and this license in any such copy.
 
-The ASVS-to-CWE links come from the ASVS project's own published mapping (`5.0/mappings/v5.0.be_cwe_mapping.json`). The chapter-level ASVS-to-WSTG map in `scripts/build-index.mjs` is this project's own curation.
+The ASVS-to-CWE links come from the ASVS project's own published mapping (`5.0/mappings/v5.0.be_cwe_mapping.json`). The chapter-level ASVS-to-WSTG map in `scripts/build-index.mjs`, the severity and classification calls in the playbooks, and the eval cases are this project's own work, not OWASP or MITRE guidance. When a playbook or report maps a finding to an id that no upstream mapping links, it says the mapping is inferred.
 
 This project is not affiliated with or endorsed by OWASP or MITRE.
