@@ -23,7 +23,7 @@ test('front matter: nested map with block list keeps sibling keys', () => {
 
 for (const [name, index, kinds] of [
   ['mobile', mobile, { 'masvs-control': 20, weakness: 50, test: 150, demo: 100, 'best-practice': 50 }],
-  ['web', web, { 'asvs-requirement': 250, 'asvs-chapter': 14, cwe: 800, 'wstg-test': 80 }],
+  ['web', web, { 'asvs-requirement': 250, 'asvs-chapter': 14, 'tcasvs-requirement': 120, 'tcasvs-chapter': 6, cwe: 800, 'wstg-test': 80 }],
 ]) {
   test(`${name}: counts, unique ids, paths`, () => {
     assert.equal(index.profile, name);
@@ -71,6 +71,19 @@ test('web: search, get CWE, trace, checklist run offline', () => {
   assert.match(t, /CWE-89/);
   assert.match(t, /WSTG-INJT-04/);
   assert.match(W('checklist', 'web', '--chapter', 'V6', '--level', '1'), /ASVS-6\.2\.1/);
+});
+
+test('web: desktop draws on TCASVS, kept apart from ASVS ids', () => {
+  const t = web.entries.filter((e) => e.kind.startsWith('tcasvs'));
+  assert.ok(t.every((e) => /^TCASVS-/.test(e.id) && e.platforms.join() === 'desktop'));
+  assert.match(W('get', 'TCASVS-3.3.1'), /Credential Manager/);
+  const c = W('checklist', 'desktop');
+  assert.match(c, /TCASVS-V3 Data Storage/);
+  assert.match(c, /ASVS-V3 Web Frontend/);
+  assert.match(W('checklist', 'desktop', '--chapter', 'TCASVS-V3', '--level', '1'), /TCASVS-3\.3\.1/);
+  assert.match(W('search', 'auto update signature', '--platform', 'desktop', '--limit', '3'), /TCASVS-2\.3\./);
+  assert.doesNotMatch(W('search', 'auto update signature', '--platform', 'web', '--limit', '8'), /TCASVS-/);
+  assert.match(W('trace', 'TCASVS-3.3.1'), /no testing guide/);
 });
 
 test('indexes were built from the revisions pinned in sources.lock.json', () => {

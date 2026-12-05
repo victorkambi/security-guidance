@@ -4,7 +4,8 @@
 // One script serves both plugins; the index's `profile` field decides the
 // behaviour:
 //   mobile  OWASP MASVS (controls) -> MASWE (weaknesses) -> MASTG (tests, best practices, demos)
-//   web     OWASP ASVS (requirements) -> MITRE CWE (weaknesses) -> OWASP WSTG (tests)
+//   web     OWASP ASVS (requirements) -> MITRE CWE (weaknesses) -> OWASP WSTG (tests),
+//           plus OWASP TCASVS (requirements) for desktop / thick clients
 // Zero dependencies, Node >= 18. Source of truth: shared/sg.mjs in
 // github.com/victorkambi/security-guidance (copied into each plugin).
 //
@@ -71,8 +72,9 @@ const OTHER = MOBILE ? 'web-security-guidance' : 'mobile-security-guidance';
 
 // ---------------------------------------------------------------- platforms
 // Target platform -> index platforms it draws from. MASTG covers Android and
-// iOS; macOS reuses iOS (same Apple frameworks), desktop reuses the generic
-// MAS controls here and ASVS in the web plugin.
+// iOS; macOS reuses iOS (same Apple frameworks). Desktop requirements come from
+// OWASP TCASVS in the web plugin (plus ASVS for the UI/web layer); the generic
+// MAS controls here are the fallback skeleton.
 const PLATFORM_MAP = MOBILE
   ? {
       android: ['android', 'generic', 'network'],
@@ -89,7 +91,7 @@ const PLATFORM_MAP = MOBILE
       web: ['web', 'generic'],
       api: ['web', 'generic'],
       backend: ['web', 'generic'],
-      desktop: ['web', 'generic'],
+      desktop: ['desktop', 'web', 'generic'],
     };
 const platformSet = (p) => {
   if (!p) return null;
@@ -110,6 +112,7 @@ const KIND_ALIASES = {
   tech: 'technique', tool: 'tool', app: 'app', 'test-v1': 'test-v1',
   asvs: 'asvs-requirement', requirement: 'asvs-requirement', 'asvs-requirement': 'asvs-requirement',
   'asvs-chapter': 'asvs-chapter', chapter: 'asvs-chapter', cwe: 'cwe', wstg: 'wstg-test', 'wstg-test': 'wstg-test',
+  tcasvs: 'tcasvs-requirement', 'tcasvs-requirement': 'tcasvs-requirement', 'tcasvs-chapter': 'tcasvs-chapter',
 };
 const KINDS_PRESENT = new Set(ENTRIES.map((e) => e.kind));
 const MODES = MOBILE
@@ -120,13 +123,13 @@ const MODES = MOBILE
       samples: ['demo', 'best-practice'],
     }
   : {
-      audit: ['asvs-requirement', 'wstg-test', 'cwe'],
-      fix: ['cwe', 'asvs-requirement'],
-      design: ['asvs-requirement', 'asvs-chapter', 'cwe'],
+      audit: ['asvs-requirement', 'tcasvs-requirement', 'wstg-test', 'cwe'],
+      fix: ['cwe', 'asvs-requirement', 'tcasvs-requirement'],
+      design: ['asvs-requirement', 'asvs-chapter', 'tcasvs-requirement', 'tcasvs-chapter', 'cwe'],
     };
 const KIND_PRIOR = {
   'best-practice': 1.15, weakness: 1.1, test: 1.05, demo: 1.0, 'masvs-control': 0.95, knowledge: 0.9,
-  'asvs-requirement': 1.05, 'asvs-chapter': 0.85, 'wstg-test': 1.0, cwe: 0.85, technique: 0.75, tool: 0.6, app: 0.4, 'test-v1': 0.3,
+  'asvs-requirement': 1.05, 'asvs-chapter': 0.85, 'tcasvs-requirement': 1.05, 'tcasvs-chapter': 0.85, 'wstg-test': 1.0, cwe: 0.85, technique: 0.75, tool: 0.6, app: 0.4, 'test-v1': 0.3,
 };
 const kindFilter = () => {
   const ks = new Set();
@@ -266,6 +269,9 @@ function search(query, { platforms, kinds, all, limit }) {
     s *= (KIND_PRIOR[e.kind] ?? 1) * (0.6 + 0.4 * (hits / Math.max(1, primary)));
     if (e.status === 'placeholder' || e.status === 'draft') s *= 0.5;
     if (e.kind === 'cwe' && (e.abstraction === 'Pillar' || e.abstraction === 'Class')) s *= 0.8;
+    // Desktop-only entries (TCASVS) rank below web ones unless --platform desktop
+    // asks for them, and above them when it does.
+    if (e.platforms?.length === 1 && e.platforms[0] === 'desktop') s *= platforms?.has('desktop') ? 1.4 : 0.7;
     scored.push({ e, s });
   }
   scored.sort((a, b) => b.s - a.s);
@@ -581,10 +587,10 @@ async function cmdGet() {
   for (const id of ids) {
     const e = get(id);
     if (!e) {
-      out.push(`# ${id}\nNot in this index. Run: search "${id}"${/^(MAS|ASVS|WSTG|CWE)/i.test(id) ? ` (or use ${OTHER} for ${id})` : ''}`);
+      out.push(`# ${id}\nNot in this index. Run: search "${id}"${/^(MAS|T?C?ASVS|WSTG|CWE)/i.test(id) ? ` (or use ${OTHER} for ${id})` : ''}`);
       continue;
     }
-    if (e.kind === 'asvs-requirement') {
+    if (e.kind === 'asvs-requirement' || e.kind === 'tcasvs-requirement') {
       out.push(`${header(e, srcOf(e).commit)}${e.title}\n\n**${e.id}** (Level ${e.level}): ${e.summary}`);
       continue;
     }
@@ -643,6 +649,21 @@ function cmdTrace() {
       search(topic, { kinds: new Set([kind]), limit: 60 }).map((x) => x.e).filter((x) => !skip.has(x.id) && (!allow || allow.has(x.id))).slice(0, n);
     const mark = (list, nearList) => [...list.map((x) => `  ${short(x.id)}`), ...nearList.map((x) => `  ${short(x.id)}  ~related by search`)];
     const block = (label, lines) => `${label}:\n${lines.length ? lines.join('\n') : '  (none found)'}`;
+    if (e.kind === 'tcasvs-requirement' || e.kind === 'tcasvs-chapter') {
+      // TCASVS has no upstream CWE mapping and no testing guide: everything past
+      // the requirement itself is a search suggestion.
+      const reqs = e.kind === 'tcasvs-requirement' ? [e] : ENTRIES.filter((r) => r.kind === 'tcasvs-requirement' && r.chapter === e.chapter).slice(0, 8);
+      const cweNear = near('cwe', 3, new Set());
+      const asvsNear = near('asvs-requirement', 2, new Set());
+      blocks.push(
+        block('Requirement (TCASVS)', mark(reqs, [])),
+        block('Weakness (CWE)', mark([], cweNear)),
+        block('Web/UI layer (ASVS)', mark([], asvsNear)),
+        `Test: TCASVS has no testing guide; its requirement text is the acceptance criterion. For local storage, crypto, IPC and integrity, the closest test procedures are MASTG tests in ${OTHER} (search "<topic>" --platform desktop).`,
+        `Fix: ${cweNear.length ? `get ${cweNear.map((c) => c.id).join(',')} for MITRE's potential mitigations; ` : ''}TCASVS publishes no CWE mapping, so the "~related by search" links are suggestions: check them.`,
+      );
+      return console.log(blocks.join('\n'));
+    }
     const reqs =
       e.kind === 'asvs-requirement' ? [e]
       : e.kind === 'asvs-chapter' ? ENTRIES.filter((r) => r.kind === 'asvs-requirement' && r.chapter === e.chapter && r.cwe).slice(0, 8)
@@ -658,6 +679,7 @@ function cmdTrace() {
     const fixFrom = [...cwes, ...cweNear].slice(0, 3).map((c) => c.id);
     blocks.push(
       block('Requirement (ASVS)', mark(reqs, reqNear)),
+      ...(plat?.has('desktop') ? [block('Desktop requirement (TCASVS)', mark([], near('tcasvs-requirement', 3, new Set())))] : []),
       block('Weakness (CWE)', mark(cwes.slice(0, 8), cweNear)),
       block('Test (WSTG)', mark([...wstg.values()].slice(0, 8), wstgNear)),
       `Fix: ${fixFrom.length ? `get ${fixFrom.join(',')} for MITRE's potential mitigations; ` : ''}the ASVS requirement text is the acceptance criterion and the WSTG test is how to verify it.`,
@@ -676,10 +698,11 @@ function cmdRelated() {
     if (list.length) console.log(`${label}:\n${list.map((id) => `  ${short(id)}`).join('\n')}`);
   };
   console.log(line(e, 400) + '\n');
-  if (e.kind === 'asvs-chapter') {
-    const reqs = ENTRIES.filter((x) => x.kind === 'asvs-requirement' && x.chapter === e.chapter && (!opt.level || x.level <= Number(opt.level)));
+  if (e.kind === 'asvs-chapter' || e.kind === 'tcasvs-chapter') {
+    const reqKind = e.kind.replace('chapter', 'requirement');
+    const reqs = ENTRIES.filter((x) => x.kind === reqKind && x.chapter === e.chapter && (!opt.level || x.level <= Number(opt.level)));
     console.log(reqs.map((r) => `  ${r.id} L${r.level}  ${trunc(r.summary, 140)}`).join('\n'));
-    show('\nWSTG tests (curated chapter map)', wstgForChapter(e.chapter).map((w) => w.id));
+    if (e.kind === 'asvs-chapter') show('\nWSTG tests (curated chapter map)', wstgForChapter(e.chapter).map((w) => w.id));
     return;
   }
   show('MASVS controls', e.masvs_v2);
@@ -711,9 +734,9 @@ function mobileChecklist(platformKey) {
   const profile = opt.profile ? String(opt.profile).toUpperCase() : null;
   const controls = ENTRIES.filter((e) => e.kind === 'masvs-control' && (!opt.control || e.id.startsWith(String(opt.control).toUpperCase())));
   const lines = [`# MASVS checklist: ${platformKey}${profile ? ` (profile ${profile})` : ''}`];
-  if (platformKey === 'macos') lines.push('> macOS: MASTG has no macOS chapter. These are the iOS items; most map 1:1 (Keychain, ATS, CryptoKit, LocalAuthentication). Skip iOS-only ones and add hardened runtime, sandbox entitlements, notarization and XPC checks.');
+  if (platformKey === 'macos') lines.push(`> macOS: MASTG has no macOS chapter. These are the iOS items; most map 1:1 (Keychain, ATS, CryptoKit, LocalAuthentication). Skip iOS-only ones and add hardened runtime, sandbox entitlements, notarization and XPC checks. For desktop requirement ids, run \`checklist desktop\` in ${OTHER} (OWASP TCASVS).`);
   if (platformKey === 'desktop') {
-    lines.push(`> Desktop: no OWASP standard targets desktop apps. Use these MASVS controls as the skeleton, mapped to desktop mechanisms (OS keychain/DPAPI/libsecret, code signing, IPC), and run \`checklist desktop\` in ${OTHER} for the UI/web layer.\n`);
+    lines.push(`> Desktop: the requirement source is OWASP TCASVS (Thick Client ASVS): run \`checklist desktop\` in ${OTHER}. These MASVS controls are the fallback skeleton, mapped to desktop mechanisms (OS keychain/DPAPI/libsecret, code signing, IPC), for borrowing MASTG test procedures, which TCASVS lacks.\n`);
     lines.push(...controls.map((c) => `- ${c.id}: ${c.title}`));
     return lines.join('\n');
   }
@@ -756,14 +779,43 @@ function asvsChecklist(title, chapters) {
   return lines.join('\n');
 }
 
+function tcasvsChecklist(want) {
+  const level = Number(opt.level ?? 2);
+  const s = INDEX.sources.tcasvs ?? {};
+  const lines = [`# Desktop checklist: OWASP TCASVS ${s.ref ?? ''} (level <= ${level})`];
+  for (const ch of ENTRIES.filter((e) => e.kind === 'tcasvs-chapter')) {
+    if (want && ch.chapter !== want) continue;
+    const reqs = ENTRIES.filter((e) => e.kind === 'tcasvs-requirement' && e.chapter === ch.chapter && e.level <= level);
+    if (!want) {
+      lines.push(`- ${ch.id} ${ch.title}: ${reqs.length} requirements`);
+      continue;
+    }
+    lines.push(`\n## ${ch.id} ${ch.title}`);
+    let section = '';
+    for (const r of reqs) {
+      if (r.title !== section) lines.push(`\n### ${(section = r.title)}`);
+      lines.push(`- ${r.id} L${r.level}: ${r.summary}`);
+    }
+  }
+  return lines.join('\n');
+}
+
 function cmdChecklist() {
   const p = String(pos[0] ?? '').toLowerCase();
-  if (!p) die(`usage: checklist <${Object.keys(PLATFORM_MAP).join('|')}> ${MOBILE ? '[--profile L1|L2|R|P] [--control MASVS-STORAGE]' : '[--chapter V6] [--level 1|2|3]'}`);
+  if (!p) die(`usage: checklist <${Object.keys(PLATFORM_MAP).join('|')}> ${MOBILE ? '[--profile L1|L2|R|P] [--control MASVS-STORAGE]' : '[--chapter V6|TCASVS-V3] [--level 1|2|3]'}`);
   platformSet(p);
   if (MOBILE) return console.log(mobileChecklist(p));
   if (p === 'desktop') {
-    console.log(`> Desktop: ASVS chapters that apply to the UI/web layer (Electron, Tauri, WebView2) and any backend. For local storage, crypto, IPC and integrity, run \`checklist desktop\` in ${OTHER}.\n`);
-    return console.log(asvsChecklist('Desktop', DESKTOP_ASVS));
+    const ch = opt.chapter ? String(opt.chapter).toUpperCase() : null;
+    if (ch?.startsWith('TCASVS-')) return console.log(tcasvsChecklist(ch.replace(/^TCASVS-/, '')));
+    if (!ch) {
+      console.log(`> Desktop (Windows, macOS, Linux; native, Electron, Tauri, Qt, .NET, JVM). Requirements come from OWASP TCASVS for the client itself, and from ASVS for its UI/web layer and backend. TCASVS has no testing guide: for test procedures, run \`checklist desktop\` in ${OTHER} (MASVS controls mapped to desktop, fallback).\n`);
+      console.log(tcasvsChecklist(null));
+      console.log('');
+    }
+    console.log(asvsChecklist('UI/web layer and backend', DESKTOP_ASVS));
+    if (!ch) console.log('Next: checklist desktop --chapter TCASVS-V<n> for client requirements, or --chapter V<n> for an ASVS chapter.');
+    return;
   }
   console.log(asvsChecklist('Web checklist', null));
 }
@@ -821,7 +873,7 @@ if (!COMMANDS[cmd]) {
   get <ID>[,<ID>...] [--live] [--raw] [--no-code] [--full]
   trace <ID> [--platform p]
   related <ID> [--platform p] [--level n]
-  checklist <${Object.keys(PLATFORM_MAP).join('|')}> ${MOBILE ? '[--profile L1|L2|R|P] [--control MASVS-X]' : '[--chapter Vn] [--level 1|2|3]'}
+  checklist <${Object.keys(PLATFORM_MAP).join('|')}> ${MOBILE ? '[--profile L1|L2|R|P] [--control MASVS-X]' : '[--chapter Vn|TCASVS-Vn] [--level 1|2|3]'}
   list <kind> [--platform p]
   info [--check]
   clean [<ID>] < page.md`);
