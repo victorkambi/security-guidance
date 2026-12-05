@@ -4,16 +4,22 @@
 //   plugins/mobile-security-guidance/.../data/index.json   MASVS, MASWE, MASTG
 //   plugins/web-security-guidance/.../data/index.json      ASVS, CWE, WSTG (+ cwe.json details)
 //
-//   node scripts/build-index.mjs --src <dir>
+//   node scripts/build-index.mjs --src <dir> [--reuse-cwe]
 //
-// <dir> holds clones named mastg, masvs, maswe, ASVS, wstg and cwe/cwec.xml
-// (see scripts/fetch-sources.sh). The indexes hold metadata only (ids, titles,
-// short summaries, links, upstream paths); sg.mjs fetches OWASP pages live.
+// <dir> holds checkouts named mastg, masvs, maswe, ASVS, wstg and cwe/cwec.xml,
+// fetched by scripts/fetch-sources.sh at the revisions pinned in
+// sources.lock.json. Each checkout must be at its pinned commit. The indexes
+// hold metadata only (ids, titles, short summaries, links, upstream paths);
+// sg.mjs fetches OWASP pages at the same pinned commits.
+//
+// --reuse-cwe keeps the CWE entries and details of the current web index when
+// cwe/cwec.xml is not available (for offline rebuilds of the OWASP parts).
 
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, mkdirSync } from 'node:fs';
 import { join, relative, dirname, basename, sep } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { parseFrontMatter, asList } from './lib/frontmatter.mjs';
+import { SOURCES, LOCK_FILE, RELEASE_TAG, byVersionDesc } from './lib/sources.mjs';
 
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1]]] : acc), []),
@@ -24,13 +30,8 @@ const OUT = {
   web: 'plugins/web-security-guidance/skills/web-security-guidance/data',
 };
 
-const REPOS = {
-  mastg: { repo: 'OWASP/mastg', dir: 'mastg', web: 'https://mas.owasp.org/MASTG' },
-  masvs: { repo: 'OWASP/masvs', dir: 'masvs', web: 'https://mas.owasp.org/MASVS' },
-  maswe: { repo: 'OWASP/maswe', dir: 'maswe', web: 'https://mas.owasp.org/MASWE' },
-  asvs: { repo: 'OWASP/ASVS', dir: 'ASVS', web: 'https://github.com/OWASP/ASVS/blob' },
-  wstg: { repo: 'OWASP/wstg', dir: 'wstg', web: 'https://owasp.org/www-project-web-security-testing-guide/latest' },
-};
+const REPOS = Object.fromEntries(Object.entries(SOURCES).filter(([, r]) => r.track !== 'version'));
+const LOCK = JSON.parse(readFileSync(LOCK_FILE, 'utf8')).sources;
 
 const git = (dir, ...a) => {
   try {
@@ -341,6 +342,14 @@ function indexCwe(file) {
   return { version: cat[1], date: cat[2], details };
 }
 
+/** Offline fallback: the CWE entries and details from the current web index. */
+function reuseCwe() {
+  const prev = JSON.parse(readFileSync(join(OUT.web, 'index.json'), 'utf8'));
+  for (const e of prev.entries) if (e.kind === 'cwe') add({ ...e, asvs: undefined, wstg: undefined });
+  console.warn(`cwe: ${SRC}/cwe/cwec.xml missing; reusing CWE ${prev.sources.cwe.version} from the current index`);
+  return { version: prev.sources.cwe.version, date: prev.sources.cwe.committed, details: JSON.parse(readFileSync(join(OUT.web, 'cwe.json'), 'utf8')) };
+}
+
 // ASVS 5.0 dropped the CWE column. Its repo keeps the last mapping, keyed by the
 // pre-renumbering "5.0.be" ids, plus a be -> 5.0.0 id map. Join the two.
 function asvsCweMap(root) {
@@ -419,32 +428,39 @@ function link() {
 const sources = {};
 for (const [key, r] of Object.entries(REPOS)) {
   const dir = join(SRC, r.dir);
-  if (!existsSync(dir)) {
-    console.error(`missing source clone: ${dir}`);
+  const pin = LOCK[key];
+  if (!pin) {
+    console.error(`${key} is not pinned in ${LOCK_FILE}: run node scripts/lock.mjs update ${key}`);
     process.exit(1);
   }
-  // Shallow clones carry no tags, so ask the remote. Release tags only (v1.2.3, v5.0.0_release).
+  const head = existsSync(dir) ? git(dir, 'rev-parse', 'HEAD') : null;
+  if (head !== pin.commit) {
+    console.error(`${dir} is at ${head ?? 'nothing'}, but ${LOCK_FILE} pins ${pin.commit}: run scripts/fetch-sources.sh ${SRC}`);
+    process.exit(1);
+  }
+  // Newest release tag upstream, so `sg info` can say whether the pin is behind.
   const tags = (git(dir, 'ls-remote', '--tags', '--refs', 'origin') ?? '')
     .split('\n')
     .map((l) => l.split('refs/tags/')[1])
-    .filter((t) => t && /^v?\d+(\.\d+)*(_release)?$/.test(t))
-    .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+    .filter((t) => t && RELEASE_TAG.test(t))
+    .sort(byVersionDesc);
   sources[key] = {
     repo: r.repo,
-    branch: git(dir, 'rev-parse', '--abbrev-ref', 'HEAD') ?? 'master',
-    commit: git(dir, 'rev-parse', 'HEAD'),
+    track: pin.track,
+    ref: pin.ref,
+    commit: pin.commit,
     committed: git(dir, 'log', '-1', '--format=%cs'),
+    branch: r.branch,
     latest_tag: tags[0],
     web: r.web,
   };
 }
-
 const ORDER = ['masvs-control', 'weakness', 'test', 'best-practice', 'knowledge', 'demo', 'technique', 'tool', 'app', 'test-v1', 'asvs-chapter', 'asvs-requirement', 'cwe', 'wstg-test'];
 
 function write(profile, srcKeys, license, extra = {}) {
   entries.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.id.localeCompare(b.id, undefined, { numeric: true }));
   const counts = entries.reduce((acc, e) => ((acc[e.kind] = (acc[e.kind] ?? 0) + 1), acc), {});
-  const index = { schema: 2, profile, license, sources: Object.fromEntries(srcKeys.map((k) => [k, sources[k]])), counts, ...extra };
+  const index = { schema: 3, profile, license, sources: Object.fromEntries(srcKeys.map((k) => [k, sources[k]])), counts, ...extra };
   mkdirSync(OUT[profile], { recursive: true });
   // One entry per line: compact, but diffs stay readable in the weekly commit.
   const json = `{\n${Object.entries(index)
@@ -471,8 +487,10 @@ for (const e of entries) {
   if (e.kind === 'asvs-chapter') e.wstg_categories = ASVS_TO_WSTG[e.chapter];
 }
 indexWstg(join(SRC, REPOS.wstg.dir));
-const cwe = indexCwe(join(SRC, 'cwe', 'cwec.xml'));
-sources.cwe = { repo: 'MITRE CWE', version: cwe.version, committed: cwe.date, web: 'https://cwe.mitre.org' };
+const cweXml = join(SRC, 'cwe', 'cwec.xml');
+const cwe = !existsSync(cweXml) && 'reuse-cwe' in args ? reuseCwe() : indexCwe(cweXml);
+if (LOCK.cwe && cwe.version !== LOCK.cwe.ref) console.warn(`warning: CWE catalog is ${cwe.version}, but ${LOCK_FILE} pins ${LOCK.cwe.ref}`);
+sources.cwe = { repo: 'MITRE CWE', track: 'version', ref: cwe.version, version: cwe.version, committed: cwe.date, url: LOCK.cwe?.url, sha256: LOCK.cwe?.sha256 ?? undefined, web: SOURCES.cwe.web };
 link();
 write('web', ['asvs', 'wstg', 'cwe'], 'Derived from OWASP ASVS and WSTG (CC BY-SA 4.0) and MITRE CWE (CWE Terms of Use). See NOTICE.md.');
 writeFileSync(join(OUT.web, 'cwe.json'), `{\n${Object.entries(cwe.details).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(',\n')}\n}\n`);

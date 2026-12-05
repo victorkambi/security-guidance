@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "sources": {
+    "mastg": {
+      "repo": "OWASP/mastg",
+      "track": "branch",
+      "ref": "master",
+      "commit": "6ebc1aa2b280bffbf5832e0849f079ce44146b6e"
+    },
+    "masvs": {
+      "repo": "OWASP/masvs",
+      "track": "tag",
+      "ref": "v2.1.0",
+      "commit": "8e133d09f4140518ed04cc254b18be9ff4990ffc"
+    },
+    "maswe": {
+      "repo": "OWASP/maswe",
+      "track": "tag",
+      "ref": "v1.0.0",
+      "commit": "308b82b4bbe29166934fb5a621b40471cfea61db"
+    },
+    "asvs": {
+      "repo": "OWASP/ASVS",
+      "track": "tag",
+      "ref": "v5.0.0_release",
+      "commit": "5cf9b032440be53ce345ab3c130fda46ba1ce7a2"
+    },
+    "wstg": {
+      "repo": "OWASP/wstg",
+      "track": "branch",
+      "ref": "master",
+      "commit": "e89dbd9da300a7acea1d3e6795bf59a0a09a0b29"
+    },
+    "cwe": {
+      "track": "version",
+      "ref": "4.14",
+      "url": "https://cwe.mitre.org/data/xml/cwec_v4.14.xml.zip",
+      "sha256": null
+    }
+  }
+}
