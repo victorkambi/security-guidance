@@ -6,7 +6,7 @@ The scripts in this repository (`shared/`, `scripts/`, each plugin's `scripts/`,
 
 ## OWASP content (CC BY-SA 4.0)
 
-The mobile index, and the ASVS and WSTG entries of the web index, are derived from these OWASP projects, and `sg.mjs get` fetches their pages at the revisions pinned in `sources.lock.json`. All are licensed under [Creative Commons Attribution-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/):
+The mobile index, and the ASVS, TCASVS and WSTG entries of the web index, are derived from these OWASP projects, and `sg.mjs get` fetches their pages at the revisions pinned in `sources.lock.json`. All are licensed under [Creative Commons Attribution-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/):
 
 | Project | Repository |
 |---|---|
@@ -14,6 +14,7 @@ The mobile index, and the ASVS and WSTG entries of the web index, are derived fr
 | OWASP Mobile Application Security Verification Standard (MASVS) | https://github.com/OWASP/masvs |
 | OWASP Mobile Application Security Weakness Enumeration (MASWE) | https://github.com/OWASP/maswe |
 | OWASP Application Security Verification Standard (ASVS) | https://github.com/OWASP/ASVS |
+| OWASP Thick Client Application Security Verification Standard (TCASVS) | https://github.com/OWASP/TCASVS |
 | OWASP Web Security Testing Guide (WSTG) | https://github.com/OWASP/wstg |
 
 Copyright © the respective OWASP project leaders and contributors. The indexes contain ids, titles, short excerpts (first paragraph or requirement text, truncated) and link metadata. The only changes are truncation and stripping Markdown. They're distributed under CC BY-SA 4.0, as is any adaptation of them. Each index records the release tag and commit of every project in its `sources` field. `sg.mjs get` also normalizes Markdown formatting (MkDocs notes and tabs, images, comments, links) in the pages it prints; the text is otherwise unchanged.

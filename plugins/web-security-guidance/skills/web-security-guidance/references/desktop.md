@@ -1,15 +1,28 @@
-# Desktop apps (Electron, Tauri, WebView2, Qt WebEngine)
+# Desktop apps (Windows, macOS, Linux)
 
-No OWASP standard targets desktop apps directly. Split the app in two:
+Native (Win32, .NET, Cocoa, GTK/Qt, JVM) and web-based (Electron, Tauri, WebView2, Qt WebEngine) clients.
 
-- **UI and web layer** (renderer, webview, any embedded web content, the backend it talks to): use this skill.
-  ```sh
-  node scripts/sg.mjs checklist desktop --level 2
-  ```
-  This lists the ASVS chapters that apply: V1, V3, V5 to V8, V10 to V16.
-- **Local layer** (secrets on disk, crypto, IPC, auto-update, code integrity): use mobile-security-guidance `checklist desktop`, which maps the generic MASVS controls to desktop mechanisms (OS keychain / DPAPI / libsecret, code signing, notarization, local IPC).
+OWASP's desktop standard is **TCASVS** (Thick Client Application Security Verification Standard). It is an OWASP Incubator project in the ASVS 5.0 format: six chapters, 132 requirements, levels L1 to L3. Its ids carry a `TCASVS-` prefix here so they don't collide with ASVS (`TCASVS-3.3.1` is not `ASVS-3.3.1`).
 
-## Electron checks (map to ASVS V3, V13, V15)
+```sh
+node scripts/sg.mjs checklist desktop --level 2                    # TCASVS chapters + the ASVS chapters for the UI/web layer
+node scripts/sg.mjs checklist desktop --chapter TCASVS-V3          # one TCASVS chapter, with requirement text
+node scripts/sg.mjs checklist desktop --chapter V3                 # one ASVS chapter
+node scripts/sg.mjs search "token storage" --platform desktop      # ranks TCASVS first, ASVS and CWE after it
+node scripts/sg.mjs trace TCASVS-3.3.1
+```
+
+Which source covers which layer:
+
+| Layer | Source |
+|---|---|
+| The client itself: local storage, memory, crypto, IPC, privileges, build, install and update, network | **TCASVS** V1 to V6 |
+| UI and web layer (renderer, webview, embedded web content) and the backend it talks to | **ASVS** V1, V3, V5 to V8, V10 to V16 |
+| Test procedures | None in TCASVS. Borrow MASTG procedures through mobile-security-guidance `checklist desktop`, which maps MASVS controls to desktop mechanisms. macOS can also use the iOS material there (`--platform macos`). |
+
+TCASVS publishes no CWE mapping, so in `trace` every CWE next to a TCASVS requirement is a `~related by search` suggestion: check it before citing it.
+
+## Electron checks (TCASVS V2, V4, V6; ASVS V3, V13, V15)
 
 - `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false` on every `BrowserWindow` and `webview`.
 - A minimal `contextBridge` API; validate `event.senderFrame` on every `ipcMain` handler.
@@ -17,6 +30,7 @@ No OWASP standard targets desktop apps directly. Split the app in two:
 - `shell.openExternal` only on allowlisted schemes and hosts.
 - A strict CSP; no `eval`/`new Function` in renderers.
 - Electron fuses: disable `RunAsNode`, `EnableNodeCliInspectArguments`; enable ASAR integrity.
+- Secrets in `safeStorage` (DPAPI, Keychain, libsecret), not in `electron-store` or `localStorage`.
 - Signed builds and signed, HTTPS-only auto-updates.
 
 ## Tauri checks
@@ -25,4 +39,4 @@ No OWASP standard targets desktop apps directly. Split the app in two:
 - Custom commands validate input like any API endpoint (ASVS V1, V2, V4).
 - CSP set in config; no `dangerousRemoteDomainIpcAccess` unless required.
 
-State in the report that desktop findings use adapted guidance.
+In the report, cite TCASVS ids for client findings and ASVS ids for UI/web findings. Say that test steps were adapted, because TCASVS has no testing guide.

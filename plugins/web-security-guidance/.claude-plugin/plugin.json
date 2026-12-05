@@ -1,10 +1,10 @@
 {
   "name": "web-security-guidance",
-  "description": "OWASP ASVS 5.0, MITRE CWE and OWASP WSTG as an on-demand index: audit web apps, APIs and backends, fix findings with CWE mitigations, and review designs before coding.",
-  "version": "0.3.0",
+  "description": "OWASP ASVS 5.0, OWASP TCASVS, MITRE CWE and OWASP WSTG as an on-demand index: audit web apps, APIs, backends and desktop apps, fix findings with CWE mitigations, and review designs before coding.",
+  "version": "0.4.0",
   "author": { "name": "Victor Kambi", "url": "https://github.com/victorkambi" },
   "homepage": "https://github.com/victorkambi/security-guidance",
   "repository": "https://github.com/victorkambi/security-guidance",
   "license": "Apache-2.0 AND CC-BY-SA-4.0",
-  "keywords": ["owasp", "asvs", "wstg", "cwe", "web", "api", "backend", "security", "audit"]
+  "keywords": ["owasp", "asvs", "tcasvs", "wstg", "cwe", "web", "api", "backend", "desktop", "security", "audit"]
 }

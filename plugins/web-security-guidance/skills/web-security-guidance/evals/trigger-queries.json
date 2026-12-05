@@ -24,6 +24,10 @@
     "should_trigger": true
   },
   {
+    "query": "Where should our Windows and Linux desktop client keep the user's API token?",
+    "should_trigger": true
+  },
+  {
     "query": "Add file uploads to our Rails app safely",
     "should_trigger": true
   },

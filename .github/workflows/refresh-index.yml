@@ -3,7 +3,7 @@ name: Refresh indexes
 # Moves the branch- and version-tracked pins in sources.lock.json (WSTG, MASTG
 # until it tags a release that matches MASWE v1.0.0, and the CWE catalog),
 # rebuilds both indexes at those pins, and commits when anything changed.
-# Tag-tracked sources (MASVS, MASWE, ASVS) never move here: adopting a new
+# Tag-tracked sources (MASVS, MASWE, ASVS, TCASVS) never move here: adopting a new
 # OWASP release is a deliberate release of this repo. New upstream releases are
 # listed in the job summary; adopt one with `node scripts/lock.mjs update <key>`.
 on:

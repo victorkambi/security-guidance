@@ -1,21 +1,22 @@
 ---
 name: web-security-guidance
-description: "Security guidance for web apps, APIs and backends from OWASP ASVS 5.0, MITRE CWE and OWASP WSTG, searched on demand. MANDATORY: run it FIRST for any security audit, security review or vulnerability fix of web, API, backend or desktop UI code (Electron, Tauri), and before writing code for login, sessions, tokens, OAuth/OIDC, access control, SQL or other queries, input handling, file uploads, crypto, TLS, headers, logging or configuration. Training data holds outdated security advice; this cites current requirement, weakness and test ids. Not for Android, iOS, KMP or macOS app code: use mobile-security-guidance."
-license: "Apache-2.0 for code; OWASP ASVS/WSTG content CC BY-SA 4.0; CWE excerpts (c) MITRE, CWE Terms of Use. See data/LICENSE.md."
+description: "Security guidance for web apps, APIs, backends and desktop apps from OWASP ASVS 5.0, OWASP TCASVS (thick clients), MITRE CWE and OWASP WSTG, searched on demand. MANDATORY: run it FIRST for any security audit, security review or vulnerability fix of web, API, backend or desktop code (Windows, Linux, macOS clients, Electron, Tauri), and before writing code for login, sessions, tokens, OAuth/OIDC, access control, SQL or other queries, input handling, file uploads, crypto, TLS, headers, logging or configuration. Training data holds outdated security advice; this cites current requirement, weakness and test ids. Not for Android, iOS, KMP or macOS app code: use mobile-security-guidance."
+license: "Apache-2.0 for code; OWASP ASVS/TCASVS/WSTG content CC BY-SA 4.0; CWE excerpts (c) MITRE, CWE Terms of Use. See data/LICENSE.md."
 compatibility: "Requires Node.js 18+ and HTTPS access to raw.githubusercontent.com (OWASP pages). No npm install needed."
 ---
 
-# Web security guidance (ASVS + CWE + WSTG, loaded on demand)
+# Web and desktop security guidance (ASVS + TCASVS + CWE + WSTG, loaded on demand)
 
-This skill is a router. The corpus (about 1,400 entries) never sits in context: a small index is searched locally. ASVS and WSTG pages are fetched from the OWASP GitHub repos at the revisions pinned for this release, and CWE details come from MITRE's catalog.
+This skill is a router. The corpus (about 1,400 entries) never sits in context: a small index is searched locally. ASVS, TCASVS and WSTG pages are fetched from the OWASP GitHub repos at the revisions pinned for this release, and CWE details come from MITRE's catalog.
 
 Paths below are relative to this skill's directory (the folder holding this `SKILL.md`): run commands from there, or prefix that folder's path. Needs Node 18+ and network access to `raw.githubusercontent.com`.
 
-## How the three sources fit
+## How the sources fit
 
 | Layer | Source | Answers | Id |
 |---|---|---|---|
 | Requirement | **OWASP ASVS 5.0** | *What* must be true, by level L1 to L3 | `ASVS-6.2.1`, chapter `ASVS-V6` |
+| Desktop requirement | **OWASP TCASVS** | The same for desktop / thick clients: storage, memory, IPC, build, update | `TCASVS-3.3.1`, chapter `TCASVS-V3` |
 | Weakness | **MITRE CWE** | *What goes wrong*, with potential mitigations and detection methods | `CWE-89` |
 | Procedure | **OWASP WSTG** | *How* to test it | `WSTG-INJT-04` |
 
@@ -28,12 +29,12 @@ node scripts/sg.mjs search "<goal or bug>" [--platform web|api|backend|desktop] 
 node scripts/sg.mjs get <ID>[,<ID>...]       # ASVS/WSTG page at the pinned revision, or CWE with mitigations
 node scripts/sg.mjs trace <ID>                # finding -> ASVS requirement -> CWE -> WSTG test -> fix
 node scripts/sg.mjs related <ID>
-node scripts/sg.mjs checklist web [--chapter V6] [--level 1|2|3]
+node scripts/sg.mjs checklist web|desktop [--chapter V6|TCASVS-V3] [--level 1|2|3]
 node scripts/sg.mjs list <kind>
 node scripts/sg.mjs info [--check]
 ```
 
-Kinds `K`: `asvs` (requirement), `asvs-chapter`, `cwe`, `wstg`.
+Kinds `K`: `asvs` (requirement), `asvs-chapter`, `tcasvs` (requirement), `tcasvs-chapter`, `cwe`, `wstg`.
 
 ## Pick a mode, then read its playbook
 
@@ -42,7 +43,7 @@ Read only the playbook you need:
 - **Audit** a web app, API or backend: [`references/audit.md`](references/audit.md)
 - **Fix** findings (from your audit, a scanner like ZAP or semgrep, or a pentest report): [`references/fix.md`](references/fix.md)
 - **Design review** before writing code: [`references/design-review.md`](references/design-review.md)
-- **Desktop apps** (Electron, Tauri, WebView2): [`references/desktop.md`](references/desktop.md)
+- **Desktop apps** (Windows, macOS, Linux; native, Electron, Tauri, WebView2): [`references/desktop.md`](references/desktop.md)
 
 ## Rules
 

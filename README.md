@@ -5,7 +5,7 @@ OWASP security guidance for coding agents, loaded on demand. One marketplace, tw
 | Plugin | Covers | Requirement → Weakness → Test / Fix |
 |---|---|---|
 | **mobile-security-guidance** | Android, iOS, KMP/CMP, Flutter, React Native, macOS | OWASP **MASVS** → **MASWE** → **MASTG** (tests, best practices, code demos) |
-| **web-security-guidance** | Web apps, APIs, backends, the UI layer of desktop apps | OWASP **ASVS 5.0** → MITRE **CWE** → OWASP **WSTG** |
+| **web-security-guidance** | Web apps, APIs, backends, desktop apps (Windows, macOS, Linux) | OWASP **ASVS 5.0** (+ **TCASVS** for desktop) → MITRE **CWE** → OWASP **WSTG** |
 
 Each plugin does four jobs:
 
@@ -46,7 +46,7 @@ SKILL.md (router, ~60 lines, the only part always loaded)
 - The indexes hold metadata only, built from the YAML front matter and tables the upstream repos already have. The agent never reads them directly.
 - Every upstream source is pinned in [`sources.lock.json`](sources.lock.json): a release tag where OWASP tags releases, a commit where it doesn't. `get` fetches pages at those exact commits (cached 24 h), so a given version of these plugins always returns the same text. `get --live` reads the newest upstream text instead.
 - `get` also tidies each page for an agent: MkDocs notes and tabs become plain Markdown, images and HTML comments go, and links to other indexed pages become ids. `--raw` skips that.
-- A weekly GitHub Action moves the branch-tracked pins (WSTG, MASTG for now) and the CWE catalog, rebuilds both indexes and commits when they change. Tag-tracked pins (MASVS, MASWE, ASVS) move only on purpose; see [Upstream versions](#upstream-versions).
+- A weekly GitHub Action moves the branch-tracked pins (WSTG, MASTG for now) and the CWE catalog, rebuilds both indexes and commits when they change. Tag-tracked pins (MASVS, MASWE, ASVS, TCASVS) move only on purpose; see [Upstream versions](#upstream-versions).
 
 A typical lookup costs 2 to 5k tokens instead of the whole corpus.
 
@@ -86,7 +86,7 @@ node $W get CWE-639
 node $W checklist web --chapter V8 --level 2
 ```
 
-MASTG covers Android and iOS only: macOS reuses the iOS material and desktop apps combine both plugins. The skills say so in their output.
+MASTG covers Android and iOS only. For desktop apps on Windows, macOS and Linux, requirements come from OWASP [TCASVS](https://github.com/OWASP/TCASVS) (Thick Client ASVS, an Incubator project) in the web plugin: `node $W checklist desktop`. TCASVS has no testing guide, so test steps are borrowed from MASTG through the mobile plugin (macOS reuses the iOS material). The skills say so in their output.
 
 ## Upstream versions
 
@@ -94,12 +94,12 @@ Each release of these plugins maps to one set of upstream revisions. `node scrip
 
 ```
 Upstream: MASTG master@6ebc1aa · MASVS v2.1.0 (8e133d0) · MASWE v1.0.0 (308b82b)
-Upstream: ASVS v5.0.0_release (5cf9b03) · WSTG master@e89dbd9 · CWE 4.14
+Upstream: ASVS v5.0.0_release (5cf9b03) · TCASVS v5.0.2 (9c05d7a) · WSTG master@e89dbd9 · CWE 4.14
 ```
 
 | Source | Tracks | Why |
 |---|---|---|
-| MASVS, MASWE, ASVS | release tags | Stable, tagged releases. |
+| MASVS, MASWE, ASVS, TCASVS | release tags | Stable, tagged releases. |
 | MASTG | `master` for now | MASWE v1.0.0 renumbered its ids. MASTG v2.0.0 predates that and points at the old numbers, so it can't be paired with MASWE v1.0.0. Switch to the next MASTG tag once it exists: `node scripts/lock.mjs set mastg <tag>`. |
 | WSTG | `master` | The newest tag, v4.2, is from 2020. |
 | CWE | numbered catalog releases | Pinned by version and sha256. |

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: desktop-token-storage-audit
+expected_outcome: |
+  Finds that the Electron main process writes the refresh token in plaintext JSON under userData, cites OWASP TCASVS (TCASVS-3.3.1 or TCASVS-3.3.3) with file:line, and proposes OS-backed storage (Electron safeStorage or the OS keychain: DPAPI/Credential Manager, macOS Keychain, libsecret).
+context:
+  scaffold_script: place-files.sh

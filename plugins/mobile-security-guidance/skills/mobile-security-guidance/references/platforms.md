@@ -9,7 +9,7 @@ MASVS/MASTG cover Android and iOS. Other targets reuse that material, and their 
 | `kmp`, `cmp` | android + ios + generic | See KMP below |
 | `flutter`, `react-native` | android + ios + generic | Also audit the plugin/bridge layer and the JS/Dart bundle (secrets, debug flags, OTA updates) |
 | `macos` | ios + generic | Adapted. See macOS below |
-| `desktop` | generic MASVS controls | Adapted. Pair with web-security-guidance `checklist desktop` for the UI/web layer |
+| `desktop` | generic MASVS controls | Fallback. Requirements come from OWASP TCASVS in web-security-guidance `checklist desktop` |
 
 Mobile apps also have a backend: audit it with web-security-guidance (ASVS), mainly V4 API, V6 Authentication, V7 Session, V8 Authorization, V9 Tokens, V10 OAuth/OIDC.
 
@@ -27,12 +27,14 @@ MASTG has no macOS chapter. The Apple frameworks are shared with iOS, so most iO
 
 Differences to call out: no jailbreak model (the user is often admin), so local attacker assumptions change; App Sandbox entitlements and the hardened runtime replace the iOS sandbox guarantees; code signing + notarization for integrity; XPC services and Apple events for IPC; files outside the container are readable by other user processes. Skip iOS-only items such as app extensions' keyboard rules or jailbreak detection, or reword them.
 
-## Desktop (Electron, Tauri, Qt, JVM, .NET, native)
+For requirement ids, macOS is a desktop platform: cite OWASP TCASVS (web-security-guidance `checklist desktop`) and use the iOS material here for implementation and test detail.
 
-No OWASP standard targets desktop apps directly. Use:
+## Desktop (Windows, macOS, Linux: Electron, Tauri, Qt, JVM, .NET, native)
 
-- The MASVS control set as the checklist skeleton (storage, crypto, auth, network, platform/IPC, code, resilience, privacy), mapped to desktop mechanisms: OS keychain / Windows DPAPI / Credential Manager / libsecret for secrets; code signing and auto-update integrity for CODE-2/RESILIENCE; local sockets, named pipes, custom URL protocols and IPC for PLATFORM-1.
+OWASP's desktop standard is TCASVS (Thick Client ASVS, an Incubator project in the ASVS 5.0 format). It lives in web-security-guidance: `checklist desktop` there lists its requirements (`TCASVS-3.3.1`) next to the ASVS chapters for the UI/web layer. TCASVS has no testing guide, so this skill stays useful as the fallback:
+
+- The MASVS control set as the checklist skeleton when you need MASTG test procedures (storage, crypto, auth, network, platform/IPC, code, resilience, privacy), mapped to desktop mechanisms: OS keychain / Windows DPAPI / Credential Manager / libsecret for secrets; code signing and auto-update integrity for CODE-2/RESILIENCE; local sockets, named pipes, custom URL protocols and IPC for PLATFORM-1.
 - web-security-guidance (ASVS) for the UI and web layer: V3 Web Frontend (Electron renderer, Tauri webview), V1 encoding, V5 files, V12 TLS, V13 config, V14 data protection, plus auth/session chapters if the app logs in.
 - Electron specifics to check: `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`, a minimal `contextBridge` API, validated IPC senders, no `shell.openExternal` on untrusted URLs, a CSP, no remote content with privileged preload. Tauri: narrow `allowlist`/capabilities and scoped filesystem access.
 
-State in the report that desktop findings use adapted guidance.
+Cite TCASVS ids for desktop findings. State in the report that test steps borrowed from MASTG are adapted.

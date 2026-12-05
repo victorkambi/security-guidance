@@ -54,7 +54,7 @@ Read only the playbook you need:
 3. **Cite ids and links.** Every finding, fix or recommendation names its MASVS/MASWE/MASTG id and the source URL that `get` prints. Never invent ids.
 4. **Placeholders** have no body upstream yet. Say so and fall back to the weakness's mitigations.
 5. **Adapt, don't paste.** Port samples to the project's language and architecture. Keep the attribution line when you quote OWASP text verbatim (CC BY-SA 4.0).
-6. **Be honest about coverage.** MASTG covers Android and iOS. macOS and desktop use adapted guidance (see `platforms.md`).
+6. **Be honest about coverage.** MASTG covers Android and iOS. macOS and desktop use adapted guidance (see `platforms.md`); their requirement ids come from OWASP TCASVS in web-security-guidance.
 7. If a fetch fails, use the index summary, say the page content wasn't fetched, and give the URL. Pages come from the upstream revision pinned for this release (`info` shows it); add `--live` only when the user asks for the newest upstream text.
 
 ## Disclose usage

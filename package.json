@@ -2,7 +2,7 @@
   "name": "security-guidance",
   "private": true,
   "type": "module",
-  "description": "OWASP mobile (MASVS, MASWE, MASTG) and web (ASVS, CWE, WSTG) security guidance for coding agents, loaded on demand.",
+  "description": "OWASP mobile (MASVS, MASWE, MASTG) and web/desktop (ASVS, TCASVS, CWE, WSTG) security guidance for coding agents, loaded on demand.",
   "license": "Apache-2.0",
   "engines": { "node": ">=18" },
   "scripts": {
