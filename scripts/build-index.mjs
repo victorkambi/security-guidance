@@ -20,6 +20,7 @@ import { join, relative, dirname, basename, sep } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { parseFrontMatter, asList } from './lib/frontmatter.mjs';
 import { SOURCES, LOCK_FILE, RELEASE_TAG, byVersionDesc } from './lib/sources.mjs';
+import { parseCweCatalog } from './lib/cwe.mjs';
 
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1]]] : acc), []),
@@ -337,58 +338,21 @@ function indexWstg(root) {
 }
 
 // ---------- CWE (MITRE) ----------
-const xmlText = (s) =>
-  (s ?? '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&')
-    .replace(/\s+/g, ' ')
-    .trim();
-const cut = (s, n) => (s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s);
-
-/** @returns {{ version?: string, date?: string, details: Record<string, any> }} */
+// Parsing lives in scripts/lib/cwe.mjs (tested against schema 7 and 8 fixtures).
 function indexCwe(file) {
   if (!existsSync(file)) {
     console.error(`missing ${file}: run scripts/fetch-sources.sh`);
     process.exit(1);
   }
-  const xml = readFileSync(file, 'utf8');
-  const cat = xml.match(/<Weakness_Catalog[^>]*Version="([^"]+)"[^>]*Date="([^"]+)"/) ?? [];
-  const details = {};
-  for (const m of xml.matchAll(/<Weakness ID="(\d+)" Name="([^"]+)" Abstraction="([^"]+)"[^>]*Status="([^"]+)"[^>]*>([\s\S]*?)<\/Weakness>/g)) {
-    const [, num, name, abstraction, status, body] = m;
-    if (status === 'Deprecated' || status === 'Obsolete') continue;
-    const id = `CWE-${num}`;
-    const tech = [...body.matchAll(/<Technology (?:Name|Class)="([^"]+)"/g)].map((x) => x[1]);
-    const web = tech.some((t) => /Web/.test(t));
-    const parents = [...body.matchAll(/<Related_Weakness Nature="ChildOf" CWE_ID="(\d+)" View_ID="1000"/g)].map((x) => `CWE-${x[1]}`);
-    const alt = [...body.matchAll(/<Alternate_Term>\s*<Term>([^<]+)<\/Term>/g)].map((x) => x[1]);
-    add({
-      id,
-      kind: 'cwe',
-      title: xmlText(name),
-      platforms: web ? ['generic', 'web'] : ['generic'],
-      abstraction,
-      status: status === 'Stable' ? undefined : status.toLowerCase(),
-      summary: cut(xmlText((body.match(/<Description>([\s\S]*?)<\/Description>/) ?? [])[1]), 300),
-      terms: alt.slice(0, 6),
-      parents: [...new Set(parents)],
-      src: 'cwe',
-      path: `data/definitions/${num}.html`,
-    });
-    const mitigations = [...body.matchAll(/<Mitigation[^>]*>([\s\S]*?)<\/Mitigation>/g)].slice(0, 8).map((x) => ({
-      phase: [...x[1].matchAll(/<Phase>([^<]+)<\/Phase>/g)].map((p) => p[1]).join(', '),
-      strategy: xmlText((x[1].match(/<Strategy>([\s\S]*?)<\/Strategy>/) ?? [])[1]),
-      text: cut(xmlText((x[1].match(/<Description>([\s\S]*?)<\/Description>/) ?? [])[1]), 700),
-    }));
-    const detection = [...body.matchAll(/<Detection_Method[^>]*>([\s\S]*?)<\/Detection_Method>/g)].slice(0, 4).map((x) => ({
-      method: xmlText((x[1].match(/<Method>([\s\S]*?)<\/Method>/) ?? [])[1]),
-      text: cut(xmlText((x[1].match(/<Description>([\s\S]*?)<\/Description>/) ?? [])[1]), 400),
-    }));
-    const extended = cut(xmlText((body.match(/<Extended_Description>([\s\S]*?)<\/Extended_Description>/) ?? [])[1]), 900);
-    const examples = [...body.matchAll(/<Demonstrative_Example[^>]*>([\s\S]*?)<\/Demonstrative_Example>/g)].length;
-    details[id] = { extended, mitigations, detection, examples };
+  let cat;
+  try {
+    cat = parseCweCatalog(readFileSync(file, 'utf8'));
+  } catch (e) {
+    console.error(`cwe: ${e.message}`);
+    process.exit(1);
   }
-  return { version: cat[1], date: cat[2], details };
+  for (const e of cat.entries) add({ ...e });
+  return cat;
 }
 
 /** Offline fallback: the CWE entries and details from the current web index. */
@@ -396,7 +360,7 @@ function reuseCwe() {
   const prev = JSON.parse(readFileSync(join(OUT.web, 'index.json'), 'utf8'));
   for (const e of prev.entries) if (e.kind === 'cwe') add({ ...e, asvs: undefined, wstg: undefined });
   console.warn(`cwe: ${SRC}/cwe/cwec.xml missing; reusing CWE ${prev.sources.cwe.version} from the current index`);
-  return { version: prev.sources.cwe.version, date: prev.sources.cwe.committed, details: JSON.parse(readFileSync(join(OUT.web, 'cwe.json'), 'utf8')) };
+  return { version: prev.sources.cwe.version, date: prev.sources.cwe.committed, schema: prev.sources.cwe.schema, details: JSON.parse(readFileSync(join(OUT.web, 'cwe.json'), 'utf8')) };
 }
 
 // ASVS 5.0 dropped the CWE column. Its repo keeps the last mapping, keyed by the
@@ -440,6 +404,7 @@ const ASVS_TO_WSTG = {
 };
 
 // ---------- reverse links ----------
+const DROPPED = new Set();
 function link() {
   const byId = new Map(entries.map((e) => [e.id, e]));
   const push = (id, field, v) => {
@@ -464,11 +429,19 @@ function link() {
       const ctl = new Set(e.maswe.flatMap((w) => byId.get(w)?.masvs_v2 ?? []));
       if (ctl.size) e.masvs_v2 = [...ctl];
     }
-    // Drop CWE links that point outside the catalog (categories, deprecated ids).
+    // Drop CWE links that point outside the weakness catalog (categories, views,
+    // ids MITRE never published). Deprecated weaknesses stay: they are indexed as
+    // stubs that name their replacements.
     if (e.kind === 'wstg-test' || e.kind === 'asvs-requirement') {
-      if (e.cwe) e.cwe = e.cwe.filter((c) => byId.has(c));
+      if (e.cwe) {
+        for (const c of e.cwe) if (!byId.has(c)) DROPPED.add(`${e.id} -> ${c}`);
+        e.cwe = e.cwe.filter((c) => byId.has(c));
+      }
       if (!e.cwe?.length) delete e.cwe;
     }
+    // MITRE sometimes suggests a category as the replacement; keep weakness ids only.
+    if (e.replaced_by) e.replaced_by = e.replaced_by.filter((c) => byId.has(c));
+    if (e.replaced_by && !e.replaced_by.length) delete e.replaced_by;
     for (const f of ['tests', 'demos', 'maswe', 'asvs', 'wstg']) if (e[f]) e[f].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   }
 }
@@ -539,8 +512,12 @@ for (const e of entries) {
 indexWstg(join(SRC, REPOS.wstg.dir));
 const cweXml = join(SRC, 'cwe', 'cwec.xml');
 const cwe = !existsSync(cweXml) && 'reuse-cwe' in args ? reuseCwe() : indexCwe(cweXml);
-if (LOCK.cwe && cwe.version !== LOCK.cwe.ref) console.warn(`warning: CWE catalog is ${cwe.version}, but ${LOCK_FILE} pins ${LOCK.cwe.ref}`);
-sources.cwe = { repo: 'MITRE CWE', track: 'version', ref: cwe.version, version: cwe.version, committed: cwe.date, url: LOCK.cwe?.url, sha256: LOCK.cwe?.sha256 ?? undefined, web: SOURCES.cwe.web };
+if (LOCK.cwe && cwe.version !== LOCK.cwe.ref) {
+  console.error(`CWE catalog is ${cwe.version}, but ${LOCK_FILE} pins ${LOCK.cwe.ref}: run scripts/fetch-sources.sh ${SRC}`);
+  process.exit(1);
+}
+sources.cwe = { repo: 'MITRE CWE', track: 'version', ref: cwe.version, version: cwe.version, committed: cwe.date, schema: cwe.schema?.xsd, url: LOCK.cwe?.url, sha256: LOCK.cwe?.sha256 ?? undefined, web: SOURCES.cwe.web };
 link();
+if (DROPPED.size) console.log(`web: dropped ${DROPPED.size} upstream CWE links to ids outside the weakness catalog (categories or views), e.g. ${[...DROPPED].slice(0, 3).join(', ')}`);
 write('web', ['asvs', 'tcasvs', 'wstg', 'cwe'], 'Derived from OWASP ASVS, TCASVS and WSTG (CC BY-SA 4.0) and MITRE CWE (CWE Terms of Use). See NOTICE.md.');
 writeFileSync(join(OUT.web, 'cwe.json'), `{\n${Object.entries(cwe.details).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(',\n')}\n}\n`);
