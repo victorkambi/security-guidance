@@ -90,10 +90,11 @@ MASTG covers Android and iOS only: macOS reuses the iOS material and desktop app
 ## Repository layout
 
 ```
+AGENTS.md                     instructions for agents working on this repo
 .claude-plugin/marketplace.json
 plugins/
-  mobile-security-guidance/   .claude-plugin/plugin.json, skills/mobile-security-guidance/{SKILL.md, references/, scripts/sg.mjs, data/}
-  web-security-guidance/      .claude-plugin/plugin.json, skills/web-security-guidance/{SKILL.md, references/, scripts/sg.mjs, data/}
+  mobile-security-guidance/   .claude-plugin/plugin.json, skills/mobile-security-guidance/{SKILL.md, references/, scripts/sg.mjs, data/, evals/}
+  web-security-guidance/      .claude-plugin/plugin.json, skills/web-security-guidance/{SKILL.md, references/, scripts/sg.mjs, data/, evals/}
 shared/sg.mjs                 the CLI, copied into each plugin by scripts/sync-shared.mjs
 scripts/                      fetch-sources.sh, build-index.mjs, sync-shared.mjs
 .github/workflows/            CI and the weekly index refresh
