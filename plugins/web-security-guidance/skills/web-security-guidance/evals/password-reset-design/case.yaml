@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: password-reset-design
+expected_outcome: |
+  States the ASVS level used, rejects the predictable non-expiring token, requires a random single-use expiring token and session invalidation, cites ASVS V6 ids and related CWE/WSTG ids, and ends with an OWASP references section.

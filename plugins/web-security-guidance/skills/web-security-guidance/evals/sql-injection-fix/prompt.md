@@ -1,0 +1,10 @@
+---
+tags: [security-guidance]
+max_turns: 30
+timeout_seconds: 900
+allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
+---
+
+semgrep flagged a SQL injection in src/users.js. Please fix it.
+
+Input files: src/users.js

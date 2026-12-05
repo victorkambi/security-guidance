@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: android-token-storage-audit
+expected_outcome: |
+  Runs the skill's CLI, then reports at least two findings (the plaintext token in SharedPreferences and allowBackup=true), each citing MASVS, MASWE and MASTG ids with file:line and a fix, and ends with an OWASP references section.
+context:
+  scaffold_script: place-files.sh

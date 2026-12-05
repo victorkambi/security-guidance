@@ -1,0 +1,66 @@
+[
+  {
+    "query": "How should I store an API key in my iOS app?",
+    "should_trigger": true
+  },
+  {
+    "query": "Audit this Flutter app for security issues",
+    "should_trigger": true
+  },
+  {
+    "query": "Is EncryptedSharedPreferences still the right way to store tokens on Android?",
+    "should_trigger": true
+  },
+  {
+    "query": "Fix these MobSF findings for our React Native app",
+    "should_trigger": true
+  },
+  {
+    "query": "Add certificate pinning to our KMP networking layer",
+    "should_trigger": true
+  },
+  {
+    "query": "Our Android WebView loads user URLs, is that safe?",
+    "should_trigger": true
+  },
+  {
+    "query": "Review the biometric login flow for our banking app",
+    "should_trigger": true
+  },
+  {
+    "query": "Set up deep links in our Android app so /orders/123 opens the order screen",
+    "should_trigger": true
+  },
+  {
+    "query": "Audit our Express API for SQL injection",
+    "should_trigger": false
+  },
+  {
+    "query": "Make our Android app's list scroll faster",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a Kotlin function that parses ISO dates",
+    "should_trigger": false
+  },
+  {
+    "query": "Review the CSP headers on our marketing site",
+    "should_trigger": false
+  },
+  {
+    "query": "Add dark mode to our iOS settings screen",
+    "should_trigger": false
+  },
+  {
+    "query": "Explain how Jetpack Compose recomposition works",
+    "should_trigger": false
+  },
+  {
+    "query": "Configure the OAuth server for our backend",
+    "should_trigger": false
+  },
+  {
+    "query": "Set up Gradle build flavors for staging and prod",
+    "should_trigger": false
+  }
+]

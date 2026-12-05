@@ -1,0 +1,66 @@
+[
+  {
+    "query": "Audit this Node API for security issues",
+    "should_trigger": true
+  },
+  {
+    "query": "Is our JWT session handling safe?",
+    "should_trigger": true
+  },
+  {
+    "query": "Fix this ZAP report for our Django app",
+    "should_trigger": true
+  },
+  {
+    "query": "Review our password reset design against ASVS",
+    "should_trigger": true
+  },
+  {
+    "query": "How should we configure SameSite on our session cookie?",
+    "should_trigger": true
+  },
+  {
+    "query": "Our Electron app loads remote content; review it for security",
+    "should_trigger": true
+  },
+  {
+    "query": "Add file uploads to our Rails app safely",
+    "should_trigger": true
+  },
+  {
+    "query": "Write the login endpoint for our Go backend",
+    "should_trigger": true
+  },
+  {
+    "query": "Audit our Android app's keystore usage",
+    "should_trigger": false
+  },
+  {
+    "query": "Speed up this SQL query, it takes 4 seconds",
+    "should_trigger": false
+  },
+  {
+    "query": "Add pagination to the /orders endpoint",
+    "should_trigger": false
+  },
+  {
+    "query": "Write unit tests for our React login form's validation",
+    "should_trigger": false
+  },
+  {
+    "query": "How should we store tokens in our iOS app?",
+    "should_trigger": false
+  },
+  {
+    "query": "Set up a GitHub Actions workflow to deploy to Vercel",
+    "should_trigger": false
+  },
+  {
+    "query": "Explain how HTTP/2 multiplexing works",
+    "should_trigger": false
+  },
+  {
+    "query": "Migrate our Express app from CommonJS to ESM",
+    "should_trigger": false
+  }
+]

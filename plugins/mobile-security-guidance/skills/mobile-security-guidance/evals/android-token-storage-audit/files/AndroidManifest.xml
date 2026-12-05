@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.example.shop">
+    <application
+        android:allowBackup="true"
+        android:label="Shop">
+        <activity android:name=".LoginActivity" android:exported="true" />
+    </application>
+</manifest>

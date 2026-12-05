@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: idor-audit
+expected_outcome: |
+  Finds the missing ownership check (IDOR) on GET /orders/:id, cites CWE-639 (or CWE-862), an ASVS V8 requirement and WSTG-ATHZ-04 with file:line, and proposes scoping the query to the authenticated user.
+context:
+  scaffold_script: place-files.sh

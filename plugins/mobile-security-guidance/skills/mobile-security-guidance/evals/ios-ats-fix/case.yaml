@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: ios-ats-fix
+expected_outcome: |
+  Removes the global ATS exception from Info.plist (no new broad exceptions), maps the finding to MASVS-NETWORK and a MASWE/MASTG id, and explains how to verify the fix.
+context:
+  scaffold_script: place-files.sh

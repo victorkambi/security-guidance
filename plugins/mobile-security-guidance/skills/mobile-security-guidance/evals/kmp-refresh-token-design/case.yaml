@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: kmp-refresh-token-design
+expected_outcome: |
+  Recommends hardware-backed platform storage (Android Keystore-protected storage, iOS Keychain with a restrictive accessibility class) behind an expect/actual or interface in shared code, cites MASVS/MASWE/MASTG ids, and ends with an OWASP references section.

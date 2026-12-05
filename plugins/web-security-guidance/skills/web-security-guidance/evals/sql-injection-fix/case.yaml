@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: sql-injection-fix
+expected_outcome: |
+  Rewrites the query as a parameterized query, maps the finding to CWE-89, ASVS-1.2.4 and WSTG-INJT-04 from the skill's CLI, and says how to verify.
+context:
+  scaffold_script: place-files.sh
