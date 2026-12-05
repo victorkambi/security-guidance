@@ -72,3 +72,48 @@ test('web: search, get CWE, trace, checklist run offline', () => {
   assert.match(t, /WSTG-INJT-04/);
   assert.match(W('checklist', 'web', '--chapter', 'V6', '--level', '1'), /ASVS-6\.2\.1/);
 });
+
+test('indexes were built from the revisions pinned in sources.lock.json', () => {
+  const lock = JSON.parse(readFileSync(new URL('../sources.lock.json', import.meta.url))).sources;
+  for (const index of [mobile, web]) {
+    for (const [k, s] of Object.entries(index.sources)) {
+      assert.ok(lock[k], `${k} pinned`);
+      if (lock[k].commit) assert.equal(s.commit, lock[k].commit, `${k}: index built from ${s.commit}, lock pins ${lock[k].commit}`);
+      assert.equal(s.ref, lock[k].ref, `${k} ref`);
+    }
+  }
+  // MASWE renumbered its ids for v1.0.0. A MASTG revision from before that
+  // points at the old numbers, so every test must still resolve to a weakness.
+  const weaknesses = new Set(mobile.entries.filter((e) => e.kind === 'weakness').map((e) => e.id));
+  const tests = mobile.entries.filter((e) => e.kind === 'test');
+  assert.ok(tests.every((t) => t.maswe?.some((w) => weaknesses.has(w))), 'MASTG and MASWE pins are compatible');
+  assert.match(M('info'), /^Upstream: MASTG .* MASVS .* MASWE /m);
+});
+
+test('clean: MkDocs markup becomes plain Markdown, code stays untouched', () => {
+  const page = [
+    '<!-- editor note -->',
+    'See ![diagram](img/a.png) and <img src="x.png" width="10"/> here.{: .center}',
+    '!!! warning "Deprecated"',
+    '    Use [the best practice](../../best-practices/MASTG-BEST-0050.md) instead.',
+    '',
+    '    Second paragraph.',
+    '',
+    '=== "Kotlin"',
+    '    ```kotlin',
+    '    val x = 1 // [not a link](foo.md)',
+    '    ```',
+    '',
+    'Read [MASWE-0001](https://mas.owasp.org/MASWE/MASVS-STORAGE/MASWE-0001/) and [the chapter](../Document/0x05d.md#a).',
+    '```html',
+    '<!-- kept --><img src="kept.png">',
+    '```',
+  ].join('\n');
+  const out = execFileSync('node', [new URL('scripts/sg.mjs', plugin('mobile')).pathname, 'clean', 'MASTG-TEST-0287'], { input: page, encoding: 'utf8' });
+  assert.doesNotMatch(out, /editor note|img\/a\.png|x\.png|\{:/);
+  assert.match(out, /\(image: diagram\)/);
+  assert.match(out, /> \*\*Warning: Deprecated\*\*\n> Use the best practice \(MASTG-BEST-0050\) instead\.\n>\n> Second paragraph\./);
+  assert.match(out, /\*\*Kotlin\*\*\n\n```kotlin\nval x = 1 \/\/ \[not a link\]\(foo\.md\)\n```/);
+  assert.match(out, /Read MASWE-0001 and the chapter\./);
+  assert.match(out, /```html\n<!-- kept --><img src="kept\.png">\n```/);
+});

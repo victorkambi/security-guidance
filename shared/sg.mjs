@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// sg.mjs: search a security-guidance index and fetch the matching pages live.
+// sg.mjs: search a security-guidance index and fetch the matching pages from
+// upstream, at the revisions the index was built from (see sources.lock.json).
 // One script serves both plugins; the index's `profile` field decides the
 // behaviour:
 //   mobile  OWASP MASVS (controls) -> MASWE (weaknesses) -> MASTG (tests, best practices, demos)
@@ -8,7 +9,7 @@
 // github.com/victorkambi/security-guidance (copied into each plugin).
 //
 //   node sg.mjs search "<query>" [--platform p] [--mode m] [--kind k] [--limit n] [--json]
-//   node sg.mjs get <ID>[,<ID>...] [--pinned] [--no-code] [--full]
+//   node sg.mjs get <ID>[,<ID>...] [--live] [--raw] [--no-code] [--full]
 //   node sg.mjs trace <ID> [--platform p]      control -> weakness -> test -> fix, for a finding
 //   node sg.mjs related <ID> [--platform p]
 //   node sg.mjs checklist <platform> [...]
@@ -295,10 +296,16 @@ const short = (id) => {
   return `${e.id} ${e.title ?? ''}${notes.length ? ` (${notes.join(', ')})` : ''}`;
 };
 const srcOf = (e) => INDEX.sources[e.src];
+/** How a source is pinned: "v2.0.0 (990472d)" for a tag, "master@6ebc1aa" for a branch, "4.14" for CWE. */
+const pinLabel = (s) => {
+  if (!s.commit) return s.version ?? s.ref ?? '';
+  const c = s.commit.slice(0, 7);
+  return s.track === 'tag' ? `${s.ref} (${c})` : `${s.ref ?? s.branch}@${c}`;
+};
 const sourceUrl = (e) => {
   if (e.kind === 'cwe') return `https://cwe.mitre.org/${e.path}`;
   const s = srcOf(e);
-  return `https://github.com/${s.repo}/blob/${s.branch}/${e.path}`;
+  return `https://github.com/${s.repo}/blob/${s.track === 'tag' ? s.ref : s.commit}/${e.path}`;
 };
 const licenseLine = (e) =>
   e.kind === 'cwe'
@@ -330,10 +337,14 @@ async function fetchText(url) {
   return text;
 }
 
-/** Latest branch by default; falls back to the indexed commit if the file moved. */
+/**
+ * The pinned commit by default, so one release of the skill always returns the
+ * same text. --live reads the upstream default branch instead and falls back to
+ * the pinned commit if the file moved.
+ */
 async function fetchUpstream(srcKey, path) {
   const s = INDEX.sources[srcKey];
-  const refs = opt.pinned ? [s.commit] : [s.branch, s.commit];
+  const refs = opt.live ? [s.branch, s.commit] : [s.commit];
   let last;
   for (const ref of refs.filter(Boolean)) {
     try {
@@ -348,6 +359,102 @@ async function fetchUpstream(srcKey, path) {
 
 const LANG = { '.kt': 'kotlin', '.java': 'java', '.swift': 'swift', '.m': 'objectivec', '.h': 'c', '.c': 'c', '.js': 'javascript', '.ts': 'typescript', '.py': 'python', '.sh': 'bash', '.yml': 'yaml', '.yaml': 'yaml', '.xml': 'xml', '.json': 'json', '.txt': 'text', '.plist': 'xml', '.r2': 'text', '.smali': 'smali', '.dart': 'dart' };
 const MAX_LINES = 160;
+
+// ---------------------------------------------------------------- page cleanup
+// Upstream pages are MkDocs sources written for a website. cleanPage makes them
+// compact for an agent: admonitions (!!! note) and content tabs (=== "Kotlin")
+// become plain Markdown, images, badges, HTML comments and attribute lists are
+// dropped, and links to other indexed pages become ids. Code blocks are kept
+// byte for byte. get --raw skips it.
+let PATH_IDS = null;
+const idForPath = (src, path) => {
+  PATH_IDS ??= new Map(ENTRIES.filter((x) => x.path).map((x) => [`${x.src}:${x.path}`, x.id]));
+  return PATH_IDS.get(`${src}:${path}`);
+};
+const ID_FILE = /^(MASTG-[A-Z]+-\d{4}|MASWE-\d{4}|MASVS-[A-Z]+-\d)(\.md)?$/;
+const BLOCK = /^(!!!|\?\?\?\+?|===)\s*(?:([\w-]+))?\s*(?:"([^"]*)")?\s*$/;
+const FENCE = /^\s*(```|~~~)/;
+
+function cleanLink(text, url, e) {
+  const label = text.replace(/`/g, '') || url;
+  if (url.startsWith('#')) return text;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(url)) {
+    const id = (url.match(/mas\.owasp\.org\/.*?\/(MASTG-[A-Z]+-\d{4}|MASWE-\d{4}|MASVS-[A-Z]+-\d)\/?(#.*)?$/) ?? [])[1];
+    if (id) return label.includes(id) ? text : `${text} (${id})`;
+    return `[${text}](${url})`;
+  }
+  const rel = url.split('#')[0];
+  const resolved = posix.normalize(posix.join(posix.dirname(e.path), rel));
+  const id = idForPath(e.src, resolved) ?? (posix.basename(rel).match(ID_FILE) ?? [])[1];
+  if (!id) return text; // a page outside the index: the relative path means nothing to the reader
+  return label.includes(id) ? text : `${text} (${id})`;
+}
+
+function cleanLine(l, e) {
+  return l
+    .replace(/<!--.*?-->/g, '')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, (m, alt) => (alt && !/badge|license|logo/i.test(alt) ? `(image: ${alt})` : ''))
+    .replace(/<img\b[^>]*>/gi, '')
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/\{:[^}]*\}|\{\s*(?:\.[\w-]+|#[\w-]+|align=|width=|loading=)[^}]*\}/g, '')
+    .replace(/\[([^\]]*)\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)/g, (m, text, url) => cleanLink(text, url, e));
+}
+
+function cleanLines(lines, e) {
+  const out = [];
+  let fence = null;
+  let comment = false;
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (fence) {
+      out.push(l);
+      if (l.trim().startsWith(fence)) fence = null;
+      continue;
+    }
+    const f = l.match(FENCE);
+    if (f) {
+      fence = f[1];
+      out.push(l);
+      continue;
+    }
+    if (comment) {
+      if (l.includes('-->')) comment = false;
+      continue;
+    }
+    if (/<!--/.test(l) && !/-->/.test(l.slice(l.indexOf('<!--')))) {
+      comment = true;
+      const before = l.slice(0, l.indexOf('<!--'));
+      if (before.trim()) out.push(cleanLine(before, e));
+      continue;
+    }
+    const b = l.match(BLOCK);
+    if (b) {
+      // The block's body is the following run of blank or 4-space-indented lines.
+      let j = i + 1;
+      while (j < lines.length && (lines[j].trim() === '' || lines[j].startsWith('    ') || lines[j].startsWith('\t'))) j++;
+      while (j > i + 1 && lines[j - 1].trim() === '') j--;
+      const body = cleanLines(lines.slice(i + 1, j).map((x) => x.replace(/^( {4}|\t)/, '')), e);
+      if (b[1] === '===') {
+        out.push('', `**${b[3] ?? b[2] ?? ''}**`, '', ...body);
+      } else {
+        const kind = (b[2] ?? 'note').replace(/^\w/, (c) => c.toUpperCase());
+        out.push('', `> **${b[3] ? `${kind}: ${b[3]}` : kind}**`, ...body.map((x) => (x ? `> ${x}` : '>')));
+      }
+      out.push('');
+      i = j - 1;
+      continue;
+    }
+    out.push(cleanLine(l, e));
+  }
+  return out;
+}
+
+function cleanPage(md, e) {
+  return cleanLines(md.replace(/\r\n/g, '\n').split('\n'), e)
+    .map((l) => l.replace(/[ \t]+$/, ''))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n');
+}
 
 const annotateRefs = (md) =>
   md.replace(/@((?:MASTG-[A-Z]+-\d{4})|(?:MASWE-\d{4})|(?:MASVS-[A-Z]+-\d))/g, (m, id) => {
@@ -381,7 +488,7 @@ async function expandIncludes(md, e) {
   return parts.join('');
 }
 
-const header = (e, ref) => {
+const header = (e, ref, body = '') => {
   const rel = [];
   const rels = (label, ids) => ids?.length && rel.push(`${label}: ${ids.join(', ')}`);
   rels('MASVS', e.masvs_v2);
@@ -398,8 +505,9 @@ const header = (e, ref) => {
   rels('WSTG', e.wstg);
   rels('Parent CWE', e.parents);
   const s = srcOf(e);
-  const at = e.kind === 'cwe' ? `CWE ${s.version}` : `${s.repo}@${ref === s.commit ? String(ref).slice(0, 7) : ref}`;
-  return [`# ${e.id}: ${e.title ?? ''}`, `[${tag(e)}]`, ...rel, `Source: ${sourceUrl(e)} (${at})`, licenseLine(e), ''].join('\n');
+  const at = e.kind === 'cwe' ? `CWE ${s.version}` : `${s.repo} ${ref === s.commit ? pinLabel(s) : `${ref}, live`}`;
+  const size = body ? ` · ~${Math.ceil(body.length / 4)} tokens` : '';
+  return [`# ${e.id}: ${e.title ?? ''}`, `[${tag(e)}]${size}`, ...rel, `Source: ${sourceUrl(e)} (${at})`, licenseLine(e), ''].join('\n');
 };
 
 const cweBody = (e) => {
@@ -468,7 +576,7 @@ async function cmdSearch() {
 
 async function cmdGet() {
   const ids = pos.join(',').split(',').map((s) => s.trim()).filter(Boolean);
-  if (!ids.length) die('usage: get <ID>[,<ID>...] [--pinned] [--no-code] [--full]');
+  if (!ids.length) die('usage: get <ID>[,<ID>...] [--live] [--raw] [--no-code] [--full]');
   const out = [];
   for (const id of ids) {
     const e = get(id);
@@ -477,7 +585,7 @@ async function cmdGet() {
       continue;
     }
     if (e.kind === 'asvs-requirement') {
-      out.push(`${header(e, srcOf(e).branch)}${e.title}\n\n**${e.id}** (Level ${e.level}): ${e.summary}`);
+      out.push(`${header(e, srcOf(e).commit)}${e.title}\n\n**${e.id}** (Level ${e.level}): ${e.summary}`);
       continue;
     }
     if (e.kind === 'cwe') {
@@ -489,7 +597,8 @@ async function cmdGet() {
       let md = text.replace(/^﻿?---\n[\s\S]*?\n---\n/, '').replace(/^# .*\n/, '');
       if (e.kind === 'demo') md = await expandIncludes(md, e);
       else md = md.replace(/\{\{([^}]+)\}\}/g, (m, inner) => `_[include: ${inner.trim()}]_`);
-      out.push(header(e, ref) + annotateRefs(md).trim());
+      const body = annotateRefs(opt.raw ? md : cleanPage(md, e)).trim();
+      out.push(header(e, ref, body) + body);
     } catch (err) {
       out.push(`${header(e, srcOf(e).commit)}_Could not fetch live content (${err.message}). Index summary:_ ${e.summary ?? ''}`);
     }
@@ -670,35 +779,52 @@ function cmdList() {
 
 async function cmdInfo() {
   console.log(`Profile: ${PROFILE} · index: ${join(DATA, 'index.json')}`);
+  console.log(`Upstream: ${Object.entries(INDEX.sources).map(([k, s]) => `${k.toUpperCase()} ${pinLabel(s)}`).join(' · ')}`);
   for (const [k, s] of Object.entries(INDEX.sources)) {
-    const at = s.commit ? `${s.repo}@${s.commit.slice(0, 7)}` : `${s.repo} ${s.version ?? ''}`;
-    console.log(`  ${k.padEnd(6)} ${at} (${s.committed ?? '?'})${s.latest_tag ? `, latest tag ${s.latest_tag}` : ''}${s.version && s.commit ? `, version ${s.version}` : ''}`);
+    const pin = s.commit ? `${s.repo} ${pinLabel(s)}` : `${s.repo} ${s.version ?? ''}`;
+    const notes = [s.track && `tracks ${s.track}`, s.latest_tag && s.latest_tag !== s.ref && `newest release ${s.latest_tag}`, s.version && s.commit && `version ${s.version}`].filter(Boolean);
+    console.log(`  ${k.padEnd(6)} ${pin} (${s.committed ?? '?'})${notes.length ? `, ${notes.join(', ')}` : ''}`);
   }
   console.log(`  counts: ${Object.entries(INDEX.counts).map(([k, v]) => `${k}=${v}`).join(' ')}`);
   if (!opt.check) return;
+  const gh = (path) => fetch(`https://api.github.com/repos/${path}`, { headers: { 'user-agent': 'security-guidance-skill' } }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))));
   for (const [k, s] of Object.entries(INDEX.sources)) {
     if (!s.commit) continue;
     try {
-      const res = await fetch(`https://api.github.com/repos/${s.repo}/commits/${s.branch}`, { headers: { accept: 'application/vnd.github.sha', 'user-agent': 'security-guidance-skill' } });
-      const sha = (await res.text()).trim();
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      console.log(`  ${k}: upstream ${s.branch} is ${sha.slice(0, 7)} ${sha === s.commit ? '(index is current)' : '(index is behind; pages fetched live are still current, new ids may be missing)'}`);
+      if (s.track === 'tag') {
+        const tags = (await gh(`${s.repo}/tags?per_page=100`)).map((t) => t.name).filter((t) => /^v?\d+(\.\d+)*(_release)?$/.test(t));
+        const newest = tags.sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))[0];
+        console.log(`  ${k}: newest release ${newest ?? '?'} ${newest === s.ref ? '(pin is current)' : `(pinned to ${s.ref}; a newer release exists)`}`);
+      } else {
+        const head = (await gh(`${s.repo}/commits/${s.branch}`)).sha;
+        console.log(`  ${k}: upstream ${s.branch} is ${head.slice(0, 7)} ${head === s.commit ? '(pin is current)' : '(pin is behind; get --live reads the newest text, new ids may be missing)'}`);
+      }
     } catch (e) {
       console.log(`  ${k}: could not check upstream (${e.message})`);
     }
   }
 }
 
-const COMMANDS = { search: cmdSearch, get: cmdGet, trace: cmdTrace, related: cmdRelated, checklist: cmdChecklist, list: cmdList, info: cmdInfo };
+/** Normalize a page the way get does (stdin to stdout). With an id, links resolve relative to that page. */
+async function cmdClean() {
+  const e = pos[0] ? get(pos[0]) : null;
+  if (pos[0] && !e) die(`${pos[0]} is not in this index`);
+  const chunks = [];
+  for await (const c of process.stdin) chunks.push(c);
+  console.log(cleanPage(Buffer.concat(chunks).toString('utf8'), e ?? { src: '', path: '' }).trim());
+}
+
+const COMMANDS = { search: cmdSearch, get: cmdGet, trace: cmdTrace, related: cmdRelated, checklist: cmdChecklist, list: cmdList, info: cmdInfo, clean: cmdClean };
 if (!COMMANDS[cmd]) {
   console.log(`usage: sg.mjs <command>   (profile: ${PROFILE})
   search "<query>" [--platform p] [--mode ${Object.keys(MODES).join('|')}] [--kind k1,k2] [--limit n] [--json] [--all]
-  get <ID>[,<ID>...] [--pinned] [--no-code] [--full]
+  get <ID>[,<ID>...] [--live] [--raw] [--no-code] [--full]
   trace <ID> [--platform p]
   related <ID> [--platform p] [--level n]
   checklist <${Object.keys(PLATFORM_MAP).join('|')}> ${MOBILE ? '[--profile L1|L2|R|P] [--control MASVS-X]' : '[--chapter Vn] [--level 1|2|3]'}
   list <kind> [--platform p]
-  info [--check]`);
+  info [--check]
+  clean [<ID>] < page.md`);
   process.exit(cmd ? 1 : 0);
 }
 await COMMANDS[cmd]();

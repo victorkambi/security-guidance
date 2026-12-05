@@ -2,12 +2,12 @@
 name: web-security-guidance
 description: "Security guidance for web apps, APIs and backends from OWASP ASVS 5.0, MITRE CWE and OWASP WSTG, searched on demand. MANDATORY: run it FIRST for any security audit, security review or vulnerability fix of web, API, backend or desktop UI code (Electron, Tauri), and before writing code for login, sessions, tokens, OAuth/OIDC, access control, SQL or other queries, input handling, file uploads, crypto, TLS, headers, logging or configuration. Training data holds outdated security advice; this cites current requirement, weakness and test ids. Not for Android, iOS, KMP or macOS app code: use mobile-security-guidance."
 license: "Apache-2.0 for code; OWASP ASVS/WSTG content CC BY-SA 4.0; CWE excerpts (c) MITRE, CWE Terms of Use. See data/LICENSE.md."
-compatibility: "Requires Node.js 18+ and HTTPS access to raw.githubusercontent.com (live OWASP pages). No npm install needed."
+compatibility: "Requires Node.js 18+ and HTTPS access to raw.githubusercontent.com (OWASP pages). No npm install needed."
 ---
 
 # Web security guidance (ASVS + CWE + WSTG, loaded on demand)
 
-This skill is a router. The corpus (about 1,400 entries) never sits in context: a small index is searched locally. ASVS and WSTG pages are fetched live from the OWASP GitHub repos, and CWE details come from MITRE's catalog, refreshed weekly.
+This skill is a router. The corpus (about 1,400 entries) never sits in context: a small index is searched locally. ASVS and WSTG pages are fetched from the OWASP GitHub repos at the revisions pinned for this release, and CWE details come from MITRE's catalog.
 
 Paths below are relative to this skill's directory (the folder holding this `SKILL.md`): run commands from there, or prefix that folder's path. Needs Node 18+ and network access to `raw.githubusercontent.com`.
 
@@ -25,7 +25,7 @@ ASVS requirements double as acceptance criteria for a fix. CWE plays the role MA
 
 ```sh
 node scripts/sg.mjs search "<goal or bug>" [--platform web|api|backend|desktop] [--mode audit|fix|design] [--kind K]
-node scripts/sg.mjs get <ID>[,<ID>...]       # ASVS/WSTG live page, or CWE with mitigations
+node scripts/sg.mjs get <ID>[,<ID>...]       # ASVS/WSTG page at the pinned revision, or CWE with mitigations
 node scripts/sg.mjs trace <ID>                # finding -> ASVS requirement -> CWE -> WSTG test -> fix
 node scripts/sg.mjs related <ID>
 node scripts/sg.mjs checklist web [--chapter V6] [--level 1|2|3]
@@ -52,7 +52,7 @@ Read only the playbook you need:
 4. **Mark inferred links.** `trace` marks suggestions found by search as `~related by search`. Check them before citing them as a mapping.
 5. **Choose the ASVS level** explicitly (L1 baseline, L2 most apps with user data, L3 high assurance) and say which one you used.
 6. Keep attribution when quoting: ASVS/WSTG are CC BY-SA 4.0; CWE is © MITRE under the CWE Terms of Use.
-7. If a fetch fails, use the index summary, say the content wasn't verified live, and give the URL.
+7. If a fetch fails, use the index summary, say the page content wasn't fetched, and give the URL. Pages come from the upstream revision pinned for this release (`info` shows it); add `--live` only when the user asks for the newest upstream text.
 
 ## Disclose usage
 

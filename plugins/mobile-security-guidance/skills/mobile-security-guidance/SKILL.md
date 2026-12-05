@@ -2,12 +2,12 @@
 name: mobile-security-guidance
 description: "Security guidance for mobile apps from OWASP MASVS, MASWE and MASTG (controls, weaknesses, tests, best practices, native code demos), searched on demand. MANDATORY: run it FIRST for any security audit, security review or vulnerability fix of Android, iOS, KMP/CMP, Flutter, React Native or macOS code, and before writing code that touches storage, tokens, crypto, keys, auth, biometrics, network/TLS, WebViews, deep links, IPC, logging, permissions, privacy or anti-tampering. Platform security APIs change often (some are deprecated); this cites current ids and reference code. Not for web, API or backend code: use web-security-guidance."
 license: "Apache-2.0 for code; OWASP MAS content CC BY-SA 4.0. See data/LICENSE.md."
-compatibility: "Requires Node.js 18+ and HTTPS access to raw.githubusercontent.com (live OWASP pages). No npm install needed."
+compatibility: "Requires Node.js 18+ and HTTPS access to raw.githubusercontent.com (OWASP pages). No npm install needed."
 ---
 
 # Mobile security guidance (OWASP MAS, loaded on demand)
 
-This skill is a router. The corpus (about 1,100 entries) never sits in context: a small index is searched locally, and only the pages you pick are fetched live from the OWASP GitHub repos, so the text is always the latest upstream version.
+This skill is a router. The corpus (about 1,100 entries) never sits in context: a small index is searched locally, and only the pages you pick are fetched from the OWASP GitHub repos, at the upstream revisions pinned for this release.
 
 Paths below are relative to this skill's directory (the folder holding this `SKILL.md`): run commands from there, or prefix that folder's path. Needs Node 18+ and network access to `raw.githubusercontent.com`.
 
@@ -25,7 +25,7 @@ MASVS is deliberately abstract; implementation guidance lives in MASTG best prac
 
 ```sh
 node scripts/sg.mjs search "<goal or API>" [--platform P] [--mode audit|fix|design|samples] [--kind K]
-node scripts/sg.mjs get <ID>[,<ID>...]      # live page; demos inline their code (--no-code, --full)
+node scripts/sg.mjs get <ID>[,<ID>...]      # page at the pinned revision; demos inline their code (--no-code, --full)
 node scripts/sg.mjs trace <ID> [--platform P] # finding -> control -> weakness -> tests -> best practice -> demos
 node scripts/sg.mjs related <ID>             # direct links only
 node scripts/sg.mjs checklist <P> [--profile L1|L2|R|P] [--control MASVS-STORAGE]
@@ -55,7 +55,7 @@ Read only the playbook you need:
 4. **Placeholders** have no body upstream yet. Say so and fall back to the weakness's mitigations.
 5. **Adapt, don't paste.** Port samples to the project's language and architecture. Keep the attribution line when you quote OWASP text verbatim (CC BY-SA 4.0).
 6. **Be honest about coverage.** MASTG covers Android and iOS. macOS and desktop use adapted guidance (see `platforms.md`).
-7. If a fetch fails, use the index summary, say the content wasn't verified live, and give the URL.
+7. If a fetch fails, use the index summary, say the page content wasn't fetched, and give the URL. Pages come from the upstream revision pinned for this release (`info` shows it); add `--live` only when the user asks for the newest upstream text.
 
 ## Disclose usage
 
