@@ -1,0 +1,111 @@
+// Eval cases, skill metadata and manifests. Runs no model.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cpSync, mkdtempSync, readFileSync, readdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { validate, validateCase, listCases, report, compare, checkId, idsIn, frontmatter } from '../scripts/evals.mjs';
+
+const ROOT = new URL('..', import.meta.url).pathname;
+const PLUGINS = ['mobile-security-guidance', 'web-security-guidance'];
+const readJson = (f) => JSON.parse(readFileSync(f, 'utf8'));
+
+test('every eval case is well formed and cites only real, current ids', () => {
+  const { errors, summary } = validate();
+  assert.deepEqual(errors, []);
+  const domains = new Set(Object.keys(summary).map((k) => k.split('/')[0]));
+  assert.deepEqual([...domains].sort(), ['desktop', 'mobile', 'web']);
+  const negatives = Object.values(summary).reduce((s, v) => s + v.negative, 0);
+  assert.ok(negatives >= 3, `want negative cases, have ${negatives}`);
+});
+
+test('validator rejects broken cases', () => {
+  const src = listCases('web-security-guidance').find((c) => c.name === 'sql-injection-fix');
+  const tmp = mkdtempSync(join(tmpdir(), 'sg-eval-'));
+  try {
+    const dir = join(tmp, src.name);
+    cpSync(src.dir, dir, { recursive: true });
+    const exp = readJson(join(dir, 'expected.json'));
+    exp.findings[0].ids = ['CWE-99999', 'CWE-613'];
+    exp.findings[0].where = `${exp.findings[0].where.split(':')[0]}:9999`;
+    exp.rubric['99-ghost'] = 'vibes';
+    writeFileSync(join(dir, 'expected.json'), JSON.stringify(exp));
+    const { errors } = validateCase({ plugin: 'web-security-guidance', name: src.name, dir });
+    const text = errors.join('\n');
+    assert.match(text, /CWE-99999 not in the index/);
+    assert.match(text, /CWE-613 deprecated upstream/);
+    assert.match(text, /line 9999 past end/);
+    assert.match(text, /criterion "vibes" not in vocabulary/);
+    assert.match(text, /99-ghost has no grader file/);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('id extraction and lookup', () => {
+  assert.deepEqual(idsIn('see ASVS-9.1.1. and CWE-347, TCASVS-3.3.1, MASWE-0006 and MASVS-NETWORK'),
+    ['ASVS-9.1.1', 'CWE-347', 'TCASVS-3.3.1', 'MASWE-0006', 'MASVS-NETWORK']);
+  assert.equal(checkId('CWE-89'), null);
+  assert.equal(checkId('MASVS-NETWORK'), null);
+  assert.equal(checkId('ASVS-V9'), null);
+  assert.equal(checkId('CWE-613'), 'deprecated upstream');
+  assert.equal(checkId('MASWE-9999'), 'not in the index');
+});
+
+test('report groups by platform and flags false positives and unknown ids', () => {
+  const agg = {
+    model: 'test-model',
+    cases: [
+      { name: 'jwt-validation-audit', score: 0.9, pass_rate: 1, cost_usd: 0.4,
+        runs: [{ last_message: 'Critical: ASVS-9.1.1 and CWE-347; also CWE-99999', graders: [{ name: '01-identification', passed: true }] }] },
+      { name: 'bearer-api-csrf-negative', score: 0.25,
+        runs: [{ graders: { '01-no-csrf': { passed: false }, '03-not-inspected': { passed: true } } }] },
+      { name: 'android-token-storage-audit', score: 1, runs: [] },
+      { name: 'not-a-case', runs: [] },
+    ],
+  };
+  const r = report(agg);
+  assert.deepEqual(Object.keys(r.byDomain).sort(), ['mobile', 'unknown', 'web']);
+  const jwt = r.rows.find((x) => x.name === 'jwt-validation-audit');
+  assert.deepEqual(jwt.incorrectRefs, ['CWE-99999 (not in the index)']);
+  assert.ok(jwt.expected[0].includes('CWE-347'));
+  const neg = r.rows.find((x) => x.name === 'bearer-api-csrf-negative');
+  assert.deepEqual(neg.falsePositives, ['01-no-csrf']);
+  assert.equal(r.totals.web.falsePositiveCases, 1);
+
+  const c = compare(agg, { cases: [{ name: 'jwt-validation-audit', score: 0.5, runs: [] }] });
+  assert.equal(c.rows[0].delta.toFixed(1), '-0.4');
+  assert.ok(c.removed.includes('bearer-api-csrf-negative'));
+});
+
+test('SKILL.md frontmatter follows the Agent Skills spec', () => {
+  for (const p of PLUGINS) {
+    const fm = frontmatter(readFileSync(join(ROOT, 'plugins', p, 'skills', p, 'SKILL.md'), 'utf8'));
+    assert.ok(fm, `${p}: no frontmatter`);
+    assert.equal(fm.data.name, p);
+    assert.match(fm.data.name, /^[a-z0-9]+(-[a-z0-9]+)*$/);
+    assert.ok(fm.data.description.length <= 1024, `${p}: description ${fm.data.description.length} chars`);
+    assert.ok(fm.body.split('\n').length < 500);
+    for (const link of fm.body.matchAll(/\]\(((?:references|scripts)\/[^)#]+)\)/g)) {
+      assert.ok(existsSync(join(ROOT, 'plugins', p, 'skills', p, link[1])), `${p}: broken link ${link[1]}`);
+    }
+  }
+});
+
+test('manifests agree on names and versions', () => {
+  const market = readJson(join(ROOT, '.claude-plugin', 'marketplace.json'));
+  assert.deepEqual(market.plugins.map((x) => x.name).sort(), PLUGINS);
+  for (const entry of market.plugins) {
+    const plugin = readJson(join(ROOT, entry.source, '.claude-plugin', 'plugin.json'));
+    assert.equal(plugin.name, entry.name);
+    assert.equal(plugin.version, entry.version, `${entry.name}: marketplace ${entry.version} vs plugin ${plugin.version}`);
+    assert.match(plugin.version, /^\d+\.\d+\.\d+$/);
+  }
+});
+
+test('trigger queries cover both directions', () => {
+  for (const p of PLUGINS) {
+    const q = readJson(join(ROOT, 'plugins', p, 'skills', p, 'evals', 'trigger-queries.json'));
+    assert.ok(q.some((x) => x.should_trigger) && q.some((x) => !x.should_trigger), p);
+  }
+});
