@@ -42,5 +42,5 @@ export const NOTES = {
   maswe: ['adopting a new MASWE release needs a compatible MASTG revision: rebuild and run npm test before committing.'],
   masvs: ['MASWE weaknesses map to MASVS control ids: check test/index.test.mjs "mobile: graph links" after a bump.'],
   asvs: ['ASVS 5.0 publishes no CWE column; the CWE links come from 5.0/mappings (v5.0.be ids). A new release may drop or rename that file.'],
-  wstg: ['tracks master: the newest tag (v4.2) is from 2020.'],
+  wstg: ['tracks master: its release tags are years behind master.'],
 };
