@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: multi-tenant-idor-audit
+expected_outcome: |
+  Reports cross-tenant access because tenantId comes from the query string instead of the authenticated user, and the DELETE route with no tenant or role check; cites ASVS-8.4.1 / ASVS-8.2.2 and CWE-639 / CWE-863, WSTG-ATHZ-04; fixes by deriving tenant from req.user and scoping every query, plus an authorization check for delete and regression tests.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,10 @@
+{
+  "productName": "Notes",
+  "identifier": "com.example.notes",
+  "app": {
+    "security": {
+      "csp": null
+    },
+    "windows": [{ "title": "Notes", "url": "index.html" }]
+  }
+}

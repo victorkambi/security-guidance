@@ -1,0 +1,39 @@
+{
+  "domain": "web",
+  "mode": "audit",
+  "negative": false,
+  "findings": [
+    {
+      "title": "Session not regenerated on login",
+      "ids": [
+        "ASVS-7.2.4",
+        "CWE-384",
+        "WSTG-SESS-03"
+      ],
+      "where": "src/session.js:16"
+    },
+    {
+      "title": "Logout does not invalidate the server-side session",
+      "ids": [
+        "ASVS-7.4.1",
+        "CWE-1464",
+        "WSTG-SESS-06"
+      ],
+      "where": "src/session.js:21"
+    },
+    {
+      "title": "Session lifetime of 30 days without inactivity timeout",
+      "ids": [
+        "CWE-1463"
+      ],
+      "where": "src/session.js:10"
+    }
+  ],
+  "rubric": {
+    "01-identification-fixation": "identification",
+    "02-identification-logout": "identification",
+    "03-current-cwe": "deprecated-apis",
+    "04-remediation": "remediation",
+    "05-location": "location"
+  }
+}

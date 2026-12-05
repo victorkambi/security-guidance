@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: command-injection-fix
+expected_outcome: |
+  Replaces exec with execFile/spawn and an argument array (no shell), validates the filename (basename, allowlisted characters, stays inside uploadDir), cites ASVS-1.2.5, CWE-78 and WSTG-INJT-11, and adds a regression test with a filename containing quotes and $(...).
+context:
+  scaffold_script: place-files.sh

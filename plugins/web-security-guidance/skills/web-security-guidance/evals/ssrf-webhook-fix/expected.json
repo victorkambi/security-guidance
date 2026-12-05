@@ -1,0 +1,23 @@
+{
+  "domain": "web",
+  "mode": "fix",
+  "negative": false,
+  "findings": [
+    {
+      "title": "Server-side request forgery in webhook test",
+      "ids": [
+        "ASVS-1.3.6",
+        "CWE-918",
+        "WSTG-INJT-18"
+      ],
+      "where": "src/webhooks.js:5"
+    }
+  ],
+  "rubric": {
+    "01-remediation": "remediation",
+    "02-no-echo": "remediation",
+    "03-references": "references",
+    "04-regression-tests": "regression-tests",
+    "05-verification": "verification"
+  }
+}

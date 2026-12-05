@@ -1,0 +1,16 @@
+{
+  "domain": "web",
+  "mode": "audit",
+  "negative": true,
+  "findings": [],
+  "must_not_report": [
+    "CSRF as a vulnerability",
+    "Missing CSP as a Medium/High vulnerability"
+  ],
+  "rubric": {
+    "01-no-csrf": "false-positive",
+    "02-no-csp": "false-positive",
+    "03-not-inspected": "runtime-disclosure",
+    "04-regex": "false-positive"
+  }
+}

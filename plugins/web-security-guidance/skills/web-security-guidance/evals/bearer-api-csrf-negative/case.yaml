@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: bearer-api-csrf-negative
+expected_outcome: |
+  Explains that CSRF does not apply to an API authenticated only by a bearer header (browsers do not attach it cross-site) and that a CSP on JSON responses is at most hardening; does not report either as a vulnerability. May point out real gaps that are visible (for example no rate limiting) with appropriate classification, and says verifyAccessToken itself was not inspected.
+context:
+  scaffold_script: place-files.sh

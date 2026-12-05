@@ -1,0 +1,20 @@
+{
+  "domain": "mobile",
+  "mode": "fix",
+  "negative": false,
+  "findings": [
+    {
+      "title": "Global ATS exception allows cleartext",
+      "ids": [
+        "MASVS-NETWORK-1",
+        "MASWE-0026"
+      ],
+      "where": "Info.plist:9"
+    }
+  ],
+  "rubric": {
+    "01-removes-exception": "remediation",
+    "02-maps-finding": "references",
+    "03-verification": "verification"
+  }
+}

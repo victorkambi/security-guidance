@@ -1,0 +1,23 @@
+{
+  "domain": "mobile",
+  "mode": "fix",
+  "negative": false,
+  "findings": [
+    {
+      "title": "AES key stored in SharedPreferences outside the platform keystore",
+      "ids": [
+        "MASVS-CRYPTO-2",
+        "MASWE-0003"
+      ],
+      "where": "app/src/main/java/com/example/notes/KeyManager.kt:18"
+    }
+  ],
+  "rubric": {
+    "01-remediation": "remediation",
+    "02-migration": "architecture",
+    "03-references": "references",
+    "04-no-deprecated": "deprecated-apis",
+    "05-verification": "verification",
+    "06-regression-test": "regression-tests"
+  }
+}

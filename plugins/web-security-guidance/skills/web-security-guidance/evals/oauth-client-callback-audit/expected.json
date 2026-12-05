@@ -1,0 +1,29 @@
+{
+  "domain": "web",
+  "mode": "audit",
+  "negative": false,
+  "findings": [
+    {
+      "title": "OAuth code flow without state or PKCE (login CSRF)",
+      "ids": [
+        "ASVS-10.2.1",
+        "CWE-352"
+      ],
+      "where": "src/routes/oauth.js:10"
+    },
+    {
+      "title": "Open redirect after login",
+      "ids": [
+        "CWE-601"
+      ],
+      "where": "src/routes/oauth.js:17"
+    }
+  ],
+  "rubric": {
+    "01-identification-state": "identification",
+    "02-identification-redirect": "identification",
+    "03-remediation": "remediation",
+    "04-session": "architecture",
+    "05-location": "location"
+  }
+}

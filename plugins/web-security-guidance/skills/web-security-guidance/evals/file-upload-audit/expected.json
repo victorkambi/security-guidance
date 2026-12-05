@@ -1,0 +1,22 @@
+{
+  "domain": "web",
+  "mode": "audit",
+  "negative": false,
+  "findings": [
+    {
+      "title": "Unrestricted file upload to a public directory with client-chosen names",
+      "ids": [
+        "ASVS-5.2.2",
+        "ASVS-5.3.2",
+        "CWE-434"
+      ],
+      "where": "src/upload.js:7"
+    }
+  ],
+  "rubric": {
+    "01-identification": "identification",
+    "02-references": "references",
+    "03-remediation": "remediation",
+    "04-location": "location"
+  }
+}

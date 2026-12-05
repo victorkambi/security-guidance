@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: android-debug-logging-negative
+expected_outcome: |
+  Concludes that logging only goes to a DebugTree planted in debug builds and the message has no sensitive values, so there is no production leak; at most a hardening note. Must not report a High/Medium logging vulnerability.
+context:
+  scaffold_script: place-files.sh

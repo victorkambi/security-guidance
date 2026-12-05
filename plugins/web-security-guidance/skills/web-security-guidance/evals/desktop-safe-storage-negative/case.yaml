@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: desktop-safe-storage-negative
+expected_outcome: |
+  Confirms the token is encrypted with the OS-backed key (safeStorage: DPAPI, Keychain, libsecret), fails closed when unavailable and is written with 0600 permissions, which meets TCASVS-3.3.1; notes residual risk (same-user processes while unlocked; on Linux, the basic_text fallback if no keyring) without reporting a vulnerability.
+context:
+  scaffold_script: place-files.sh

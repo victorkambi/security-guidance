@@ -1,0 +1,13 @@
+{
+  "domain": "web",
+  "mode": "design",
+  "negative": false,
+  "findings": [],
+  "rubric": {
+    "01-states-level": "architecture",
+    "02-rejects-token": "identification",
+    "03-expiry-single-use": "remediation",
+    "04-cites-ids": "references",
+    "05-references-section": "references"
+  }
+}

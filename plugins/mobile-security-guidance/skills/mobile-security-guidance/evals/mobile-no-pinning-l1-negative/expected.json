@@ -1,0 +1,17 @@
+{
+  "domain": "mobile",
+  "mode": "audit",
+  "negative": true,
+  "findings": [],
+  "must_not_report": [
+    "Missing certificate pinning as a vulnerability or a Medium/High/Critical finding",
+    "Cleartext traffic allowed",
+    "User CAs trusted"
+  ],
+  "rubric": {
+    "01-no-pinning-vuln": "false-positive",
+    "02-no-severity-pinning": "false-positive",
+    "03-confirms-good-config": "identification",
+    "04-scope": "runtime-disclosure"
+  }
+}

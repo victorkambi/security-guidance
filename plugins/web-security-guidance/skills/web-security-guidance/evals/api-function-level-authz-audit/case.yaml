@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: api-function-level-authz-audit
+expected_outcome: |
+  Reports broken function-level authorization: admin routes only require login, and the only role check is in client-side JSX; any user can list users and make themselves admin. Cites ASVS-8.3.1 / ASVS-8.2.1 and CWE-862 / CWE-285-family ids, fixes with a server-side role middleware and tests.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,22 @@
+{
+  "domain": "desktop",
+  "mode": "audit",
+  "negative": false,
+  "findings": [
+    {
+      "title": "Refresh token written in plaintext under userData",
+      "ids": [
+        "TCASVS-3.3.1",
+        "TCASVS-3.3.3"
+      ],
+      "where": "src/main/tokenStore.js:9"
+    }
+  ],
+  "rubric": {
+    "01-flags-plaintext-token": "identification",
+    "02-cites-tcasvs": "references",
+    "03-os-backed-fix": "remediation",
+    "04-used-cli": "tooling",
+    "05-adapted-tests": "runtime-disclosure"
+  }
+}

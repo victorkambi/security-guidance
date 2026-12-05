@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: electron-ipc-audit
+expected_outcome: |
+  Reports that the preload exposes the whole ipcRenderer and the main process runs arbitrary shell commands and reads arbitrary files from renderer input without sender validation; cites TCASVS-4.1.7 (and IPC/privilege requirements) with CWE-78 inferred; fixes with narrow named methods, senderFrame origin checks and argument validation.
+context:
+  scaffold_script: place-files.sh

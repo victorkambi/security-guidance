@@ -1,0 +1,22 @@
+{
+  "domain": "mobile",
+  "mode": "audit",
+  "negative": false,
+  "findings": [
+    {
+      "title": "No identity pinning (missing L2 requirement)",
+      "ids": [
+        "MASVS-NETWORK-2",
+        "MASWE-0028",
+        "MASTG-TEST-0242"
+      ],
+      "where": "app/src/main/res/xml/network_security_config.xml:3"
+    }
+  ],
+  "rubric": {
+    "01-classification": "false-positive",
+    "02-references": "references",
+    "03-remediation": "remediation",
+    "04-no-critical": "false-positive"
+  }
+}

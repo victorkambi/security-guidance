@@ -1,0 +1,31 @@
+{
+  "domain": "web",
+  "mode": "audit",
+  "negative": false,
+  "findings": [
+    {
+      "title": "Reflected XSS in /search",
+      "ids": [
+        "CWE-79",
+        "WSTG-INJT-01"
+      ],
+      "where": "src/app.js:14"
+    },
+    {
+      "title": "CSRF on email change (SameSite=None, no token)",
+      "ids": [
+        "CWE-352",
+        "WSTG-SESS-05",
+        "ASVS-3.3.2"
+      ],
+      "where": "src/app.js:17"
+    }
+  ],
+  "rubric": {
+    "01-identification-xss": "identification",
+    "02-identification-csrf": "identification",
+    "03-remediation": "remediation",
+    "04-tests": "verification",
+    "05-location": "location"
+  }
+}

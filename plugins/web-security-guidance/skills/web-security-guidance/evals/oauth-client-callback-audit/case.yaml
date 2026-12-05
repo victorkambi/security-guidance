@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: oauth-client-callback-audit
+expected_outcome: |
+  Reports the missing state/PKCE (login CSRF on the code flow, ASVS-10.2.1, CWE-352) and the open redirect via req.query.next (CWE-601), recommends PKCE plus a session-bound state value and a same-site relative redirect allowlist, and notes session regeneration on login (ASVS-7.2.4).
+context:
+  scaffold_script: place-files.sh

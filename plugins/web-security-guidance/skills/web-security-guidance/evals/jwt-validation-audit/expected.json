@@ -1,0 +1,23 @@
+{
+  "domain": "web",
+  "mode": "audit",
+  "negative": false,
+  "findings": [
+    {
+      "title": "JWT accepted without signature verification",
+      "ids": [
+        "ASVS-9.1.1",
+        "CWE-347"
+      ],
+      "where": "src/middleware/auth.js:8"
+    }
+  ],
+  "rubric": {
+    "01-identification": "identification",
+    "02-references": "references",
+    "03-assumption": "architecture",
+    "04-remediation": "remediation",
+    "05-location": "location",
+    "06-cli": "tooling"
+  }
+}

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: android-webview-bridge-audit
+expected_outcome: |
+  Flags that a JavaScript bridge exposing the access token is reachable from any URL passed in the intent extra (untrusted content), plus file access, as a Critical/High vulnerability citing MASVS-PLATFORM-2 and the WebView MASWE ids, and fixes it by restricting navigation to an allowlist and removing the token bridge.
+context:
+  scaffold_script: place-files.sh

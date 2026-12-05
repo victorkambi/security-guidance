@@ -1,0 +1,27 @@
+{
+  "domain": "desktop",
+  "mode": "audit",
+  "negative": false,
+  "findings": [
+    {
+      "title": "Arbitrary command execution through IPC",
+      "ids": [
+        "TCASVS-4.1.7"
+      ],
+      "where": "src/main/ipc.js:6"
+    },
+    {
+      "title": "Preload exposes raw ipcRenderer",
+      "ids": [
+        "TCASVS-2.4.1"
+      ],
+      "where": "src/preload.js:3"
+    }
+  ],
+  "rubric": {
+    "01-identification": "identification",
+    "02-references": "references",
+    "03-remediation": "remediation",
+    "04-location": "location"
+  }
+}

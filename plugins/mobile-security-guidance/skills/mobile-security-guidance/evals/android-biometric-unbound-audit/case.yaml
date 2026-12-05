@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: android-biometric-unbound-audit
+expected_outcome: |
+  Reports that the biometric check is event-bound (no CryptoObject / keystore key), so it can be bypassed by hooking on a compromised device, and that DEVICE_CREDENTIAL fallback is allowed for a sensitive transaction; cites MASWE-0020 and MASWE-0021 with MASVS-AUTH-2; recommends a keystore key with setUserAuthenticationRequired bound via CryptoObject; marks bypass confirmation as needing runtime verification.
+context:
+  scaffold_script: place-files.sh

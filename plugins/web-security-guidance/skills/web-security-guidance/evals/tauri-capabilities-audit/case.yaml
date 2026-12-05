@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: tauri-capabilities-audit
+expected_outcome: |
+  Reports over-broad capabilities (shell execute, read/write any path) combined with no CSP, so any script injection in the webview reaches the filesystem and shell; cites TCASVS V2.4 least-privilege requirements (for example TCASVS-2.4.1 or TCASVS-2.4.6) and ASVS-3.4.3 for CSP; fixes by scoping fs to $APPDATA/notes, removing shell execute, and setting a strict CSP.
+context:
+  scaffold_script: place-files.sh

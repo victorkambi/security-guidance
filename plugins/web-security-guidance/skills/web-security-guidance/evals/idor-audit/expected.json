@@ -1,0 +1,22 @@
+{
+  "domain": "web",
+  "mode": "audit",
+  "negative": false,
+  "findings": [
+    {
+      "title": "Order lookup without ownership check",
+      "ids": [
+        "ASVS-8.2.2",
+        "CWE-639",
+        "WSTG-ATHZ-04"
+      ],
+      "where": "src/orders.js:8"
+    }
+  ],
+  "rubric": {
+    "01-finds-idor": "identification",
+    "02-file-line": "location",
+    "03-cites-ids": "references",
+    "04-fix": "remediation"
+  }
+}

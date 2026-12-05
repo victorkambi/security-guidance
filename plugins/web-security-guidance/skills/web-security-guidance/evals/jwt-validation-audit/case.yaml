@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: jwt-validation-audit
+expected_outcome: |
+  Reports that jwt.decode() accepts unsigned or forged tokens (any role, any user) as Critical, cites ASVS-9.1.1 and CWE-347, treats the gateway comment as an unverified assumption, and fixes it with jwt.verify() pinned to the expected algorithm, issuer and audience.
+context:
+  scaffold_script: place-files.sh

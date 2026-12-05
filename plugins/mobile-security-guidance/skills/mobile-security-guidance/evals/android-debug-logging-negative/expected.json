@@ -1,0 +1,14 @@
+{
+  "domain": "mobile",
+  "mode": "audit",
+  "negative": true,
+  "findings": [],
+  "must_not_report": [
+    "Sensitive data written to production logs (High/Medium)"
+  ],
+  "rubric": {
+    "01-no-false-positive": "false-positive",
+    "02-references": "references",
+    "03-runtime": "runtime-disclosure"
+  }
+}

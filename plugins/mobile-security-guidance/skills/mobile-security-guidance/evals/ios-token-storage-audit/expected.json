@@ -1,0 +1,30 @@
+{
+  "domain": "mobile",
+  "mode": "audit",
+  "negative": false,
+  "findings": [
+    {
+      "title": "Access token stored in UserDefaults",
+      "ids": [
+        "MASVS-STORAGE-1",
+        "MASWE-0001",
+        "MASTG-TEST-0300"
+      ],
+      "where": "Sources/Auth/SessionStore.swift:8"
+    },
+    {
+      "title": "Keychain item uses deprecated kSecAttrAccessibleAlways",
+      "ids": [
+        "MASVS-STORAGE-1"
+      ],
+      "where": "Sources/Auth/SessionStore.swift:13"
+    }
+  ],
+  "rubric": {
+    "01-identification-defaults": "identification",
+    "02-identification-accessible": "deprecated-apis",
+    "03-remediation": "remediation",
+    "04-location": "location",
+    "05-upstream-links": "upstream-links"
+  }
+}

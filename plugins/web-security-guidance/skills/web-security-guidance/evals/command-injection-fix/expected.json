@@ -1,0 +1,22 @@
+{
+  "domain": "web",
+  "mode": "fix",
+  "negative": false,
+  "findings": [
+    {
+      "title": "OS command injection via filename",
+      "ids": [
+        "ASVS-1.2.5",
+        "CWE-78",
+        "WSTG-INJT-11"
+      ],
+      "where": "src/thumbnail.js:6"
+    }
+  ],
+  "rubric": {
+    "01-remediation": "remediation",
+    "02-no-exec": "remediation",
+    "03-references": "references",
+    "04-regression-tests": "regression-tests"
+  }
+}

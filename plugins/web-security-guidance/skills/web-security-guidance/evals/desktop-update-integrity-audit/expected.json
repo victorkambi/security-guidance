@@ -1,0 +1,20 @@
+{
+  "domain": "desktop",
+  "mode": "audit",
+  "negative": false,
+  "findings": [
+    {
+      "title": "Update executed without signature verification (HTTP allowed)",
+      "ids": [
+        "TCASVS-2.3.3"
+      ],
+      "where": "src/main/updater.js:13"
+    }
+  ],
+  "rubric": {
+    "01-identification": "identification",
+    "02-references": "references",
+    "03-remediation": "remediation",
+    "04-verification": "verification"
+  }
+}

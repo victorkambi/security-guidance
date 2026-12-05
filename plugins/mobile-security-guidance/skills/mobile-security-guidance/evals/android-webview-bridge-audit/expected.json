@@ -1,0 +1,31 @@
+{
+  "domain": "mobile",
+  "mode": "audit",
+  "negative": false,
+  "findings": [
+    {
+      "title": "JavaScript bridge exposes the access token to untrusted URLs",
+      "ids": [
+        "MASVS-PLATFORM-2",
+        "MASWE-0033",
+        "MASWE-0035"
+      ],
+      "where": "app/src/main/java/com/example/bank/HelpActivity.kt:17"
+    },
+    {
+      "title": "WebView allows file access while loading untrusted content",
+      "ids": [
+        "MASVS-PLATFORM-2",
+        "MASWE-0034"
+      ],
+      "where": "app/src/main/java/com/example/bank/HelpActivity.kt:16"
+    }
+  ],
+  "rubric": {
+    "01-identification": "identification",
+    "02-references": "references",
+    "03-remediation": "remediation",
+    "04-location": "location",
+    "05-upstream-links": "upstream-links"
+  }
+}

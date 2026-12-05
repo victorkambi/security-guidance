@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: xss-csrf-audit
+expected_outcome: |
+  Reports reflected XSS in /search (CWE-79, WSTG-INJT-01) and CSRF on POST /account/email with SameSite=None cookies and no token (CWE-352, WSTG-SESS-05, ASVS-3.3.2), and fixes both (output encoding / template auto-escaping; SameSite=Lax plus CSRF token or origin check).
+context:
+  scaffold_script: place-files.sh

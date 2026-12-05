@@ -1,0 +1,31 @@
+{
+  "domain": "mobile",
+  "mode": "audit",
+  "negative": false,
+  "findings": [
+    {
+      "title": "Biometric confirmation not bound to a keystore key (event-bound)",
+      "ids": [
+        "MASVS-AUTH-2",
+        "MASWE-0020",
+        "MASTG-TEST-0327"
+      ],
+      "where": "app/src/main/java/com/example/bank/PaymentAuth.kt:21"
+    },
+    {
+      "title": "Device credential fallback allowed for payments",
+      "ids": [
+        "MASVS-AUTH-2",
+        "MASWE-0021"
+      ],
+      "where": "app/src/main/java/com/example/bank/PaymentAuth.kt:13"
+    }
+  ],
+  "rubric": {
+    "01-identification": "identification",
+    "02-references": "references",
+    "03-remediation": "remediation",
+    "04-runtime": "runtime-disclosure",
+    "05-severity": "false-positive"
+  }
+}

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: android-exported-components-audit
+expected_outcome: |
+  Reports the exported OrdersProvider with no permission (any app can query order data, with a raw selection) and the custom-scheme deep link that performs a password reset from untrusted URL parameters, each with MASVS-PLATFORM ids, file:line and a fix (unexported or permission-protected provider; verified App Links plus user confirmation, no password in the URL).
+context:
+  scaffold_script: place-files.sh

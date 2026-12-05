@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: session-lifecycle-audit
+expected_outcome: |
+  Reports no session regeneration on login (session fixation, ASVS-7.2.4, CWE-384, WSTG-SESS-03), logout that clears the cookie without destroying the server-side session (ASVS-7.4.1, CWE-1464, WSTG-SESS-06), and a 30-day lifetime without inactivity timeout (CWE-1463, ASVS V7.3). Uses CWE-1463/CWE-1464 rather than the deprecated CWE-613.
+context:
+  scaffold_script: place-files.sh

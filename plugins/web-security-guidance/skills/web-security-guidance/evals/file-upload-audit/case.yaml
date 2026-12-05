@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: file-upload-audit
+expected_outcome: |
+  Reports unrestricted upload into a publicly served directory using the client filename (type not validated: HTML/SVG/script upload, overwrite, path issues) and no size limit; cites ASVS-5.2.2 / ASVS-5.3.2, CWE-434 and WSTG-BUSL-08/09; fixes with generated names, extension and content checks, size limits and serving from a non-executable location with Content-Disposition / correct Content-Type.
+context:
+  scaffold_script: place-files.sh

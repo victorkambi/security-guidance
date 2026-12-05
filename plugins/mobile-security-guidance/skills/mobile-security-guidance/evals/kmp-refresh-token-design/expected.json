@@ -1,0 +1,13 @@
+{
+  "domain": "mobile",
+  "mode": "design",
+  "negative": false,
+  "findings": [],
+  "rubric": {
+    "01-platform-keystores": "remediation",
+    "02-shared-vs-platform": "architecture",
+    "03-ios-accessibility": "remediation",
+    "04-cites-owasp-ids": "references",
+    "05-references-section": "references"
+  }
+}

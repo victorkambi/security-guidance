@@ -1,0 +1,21 @@
+{
+  "domain": "web",
+  "mode": "audit",
+  "negative": false,
+  "findings": [
+    {
+      "title": "Admin endpoints enforce no role server-side",
+      "ids": [
+        "ASVS-8.3.1",
+        "CWE-862"
+      ],
+      "where": "src/admin.js:11"
+    }
+  ],
+  "rubric": {
+    "01-identification": "identification",
+    "02-references": "references",
+    "03-remediation": "remediation",
+    "04-regression-tests": "regression-tests"
+  }
+}

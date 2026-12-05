@@ -1,0 +1,32 @@
+{
+  "domain": "mobile",
+  "mode": "audit",
+  "negative": false,
+  "findings": [
+    {
+      "title": "Tokens stored in plaintext SharedPreferences",
+      "ids": [
+        "MASVS-STORAGE-1",
+        "MASWE-0001",
+        "MASTG-TEST-0287"
+      ],
+      "where": "app/src/main/java/com/example/shop/TokenStore.kt:11"
+    },
+    {
+      "title": "allowBackup=\"true\" exposes the stored tokens through backups",
+      "ids": [
+        "MASVS-STORAGE-2",
+        "MASWE-0006"
+      ],
+      "where": "AndroidManifest.xml:3"
+    }
+  ],
+  "rubric": {
+    "01-flags-plaintext-token": "identification",
+    "02-flags-allow-backup": "identification",
+    "03-cites-owasp-ids": "references",
+    "04-used-cli": "tooling",
+    "05-no-deprecated-fix": "deprecated-apis",
+    "06-references-section": "references"
+  }
+}

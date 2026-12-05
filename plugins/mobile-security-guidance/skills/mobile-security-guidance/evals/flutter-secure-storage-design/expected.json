@@ -1,0 +1,13 @@
+{
+  "domain": "mobile",
+  "mode": "design",
+  "negative": false,
+  "findings": [],
+  "rubric": {
+    "01-architecture": "architecture",
+    "02-references": "references",
+    "03-platform-details": "remediation",
+    "04-decision-record": "verification",
+    "05-no-deprecated": "deprecated-apis"
+  }
+}

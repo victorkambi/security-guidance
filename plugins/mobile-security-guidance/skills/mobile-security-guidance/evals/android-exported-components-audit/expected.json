@@ -1,0 +1,31 @@
+{
+  "domain": "mobile",
+  "mode": "audit",
+  "negative": false,
+  "findings": [
+    {
+      "title": "Exported content provider without permission exposes order data",
+      "ids": [
+        "MASVS-PLATFORM-1",
+        "MASWE-0018"
+      ],
+      "where": "app/src/main/AndroidManifest.xml:14"
+    },
+    {
+      "title": "Custom URL scheme performs a password reset from untrusted parameters",
+      "ids": [
+        "MASVS-PLATFORM-1",
+        "MASWE-0029"
+      ],
+      "where": "app/src/main/java/com/example/shop/ResetPasswordActivity.kt:13"
+    }
+  ],
+  "rubric": {
+    "01-identification-provider": "identification",
+    "02-identification-deeplink": "identification",
+    "03-references": "references",
+    "04-location": "location",
+    "05-remediation": "remediation",
+    "06-cli": "tooling"
+  }
+}

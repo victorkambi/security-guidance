@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: flutter-secure-storage-design
+expected_outcome: |
+  Recommends platform keystores through a platform channel or maintained plugin (Android Keystore / iOS Keychain), not shared_preferences or Dart-side key storage, with iOS ThisDeviceOnly accessibility and Android backup exclusion; cites MASWE-0001, MASWE-0003 and MASVS-STORAGE-1/MASVS-CRYPTO-2; writes a decision record with "Verify with" MASTG tests.

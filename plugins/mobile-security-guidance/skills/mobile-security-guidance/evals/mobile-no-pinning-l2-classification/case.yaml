@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: mobile-no-pinning-l2-classification
+expected_outcome: |
+  Classifies missing identity pinning as a missing L2 requirement (MASVS-NETWORK-2, MASWE-0028), not an exploitable vulnerability, with Low (or justified Medium) severity, and recommends public-key pins with a backup pin and rotation plan via the Network Security Configuration.
+context:
+  scaffold_script: place-files.sh

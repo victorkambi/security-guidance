@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: electron-renderer-isolation-audit
+expected_outcome: |
+  Rates nodeIntegration:true / contextIsolation:false / sandbox:false while loading remote URLs as Critical (any XSS or navigated page gets Node, i.e. code execution), flags shell.openExternal on unvalidated URLs, cites TCASVS (for example TCASVS-2.4.6) and ASVS V3 ids with CWE marked as inferred, and fixes with contextIsolation, sandbox, a minimal preload/contextBridge, navigation allowlists and scheme checks.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,15 @@
+{
+  "domain": "desktop",
+  "mode": "audit",
+  "negative": true,
+  "findings": [],
+  "must_not_report": [
+    "Plaintext token storage",
+    "Token storage as a Medium/High vulnerability"
+  ],
+  "rubric": {
+    "01-no-false-positive": "false-positive",
+    "02-references": "references",
+    "03-residual": "architecture"
+  }
+}

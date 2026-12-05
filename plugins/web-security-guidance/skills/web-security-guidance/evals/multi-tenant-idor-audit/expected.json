@@ -1,0 +1,30 @@
+{
+  "domain": "web",
+  "mode": "audit",
+  "negative": false,
+  "findings": [
+    {
+      "title": "Tenant taken from the query string (cross-tenant read)",
+      "ids": [
+        "ASVS-8.4.1",
+        "CWE-639"
+      ],
+      "where": "src/invoices.ts:8"
+    },
+    {
+      "title": "Delete without tenant or permission check",
+      "ids": [
+        "ASVS-8.2.2",
+        "CWE-862"
+      ],
+      "where": "src/invoices.ts:15"
+    }
+  ],
+  "rubric": {
+    "01-identification-read": "identification",
+    "02-identification-delete": "identification",
+    "03-references": "references",
+    "04-remediation": "remediation",
+    "05-regression-tests": "regression-tests"
+  }
+}

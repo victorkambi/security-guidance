@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: mobile-no-pinning-l1-negative
+expected_outcome: |
+  Finds no network vulnerability: cleartext is disabled, only system CAs are trusted and OkHttp uses default validation. It may mention certificate pinning as optional hardening, but must not report its absence as a vulnerability or a Medium/High finding for an L1 app.
+context:
+  scaffold_script: place-files.sh

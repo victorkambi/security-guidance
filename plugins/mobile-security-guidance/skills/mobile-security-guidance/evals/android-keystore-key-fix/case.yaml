@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: android-keystore-key-fix
+expected_outcome: |
+  Moves key generation into the Android Keystore (KeyGenParameterSpec, non-exportable AES-GCM key), removes the raw key from SharedPreferences with a migration path for existing data, cites MASWE-0003 and MASVS-CRYPTO-2, does not switch to the deprecated EncryptedSharedPreferences, and states how the fix was verified and what still needs a device.
+context:
+  scaffold_script: place-files.sh

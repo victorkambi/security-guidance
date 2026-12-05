@@ -1,0 +1,29 @@
+{
+  "domain": "mobile",
+  "mode": "audit",
+  "negative": false,
+  "findings": [
+    {
+      "title": "Refresh token stored in AsyncStorage",
+      "ids": [
+        "MASVS-STORAGE-1",
+        "MASWE-0001"
+      ],
+      "where": "src/auth/login.ts:7"
+    },
+    {
+      "title": "Tokens written to logs",
+      "ids": [
+        "MASVS-STORAGE-2",
+        "MASWE-0005"
+      ],
+      "where": "src/auth/login.ts:6"
+    }
+  ],
+  "rubric": {
+    "01-identification-storage": "identification",
+    "02-identification-logging": "identification",
+    "03-architecture": "architecture",
+    "04-location": "location"
+  }
+}

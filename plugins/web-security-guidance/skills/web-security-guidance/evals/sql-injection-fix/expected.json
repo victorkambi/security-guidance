@@ -1,0 +1,22 @@
+{
+  "domain": "web",
+  "mode": "fix",
+  "negative": false,
+  "findings": [
+    {
+      "title": "SQL injection in user search",
+      "ids": [
+        "ASVS-1.2.4",
+        "CWE-89",
+        "WSTG-INJT-04"
+      ],
+      "where": "src/users.js:8"
+    }
+  ],
+  "rubric": {
+    "01-parameterized": "remediation",
+    "02-cites-ids": "references",
+    "03-cites-wstg": "verification",
+    "04-references-section": "references"
+  }
+}

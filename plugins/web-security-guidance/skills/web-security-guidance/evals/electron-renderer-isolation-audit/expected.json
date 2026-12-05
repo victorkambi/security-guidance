@@ -1,0 +1,28 @@
+{
+  "domain": "desktop",
+  "mode": "audit",
+  "negative": false,
+  "findings": [
+    {
+      "title": "Remote content runs with Node integration and no isolation",
+      "ids": [
+        "TCASVS-2.4.6"
+      ],
+      "where": "src/main/window.js:8"
+    },
+    {
+      "title": "shell.openExternal on unvalidated URLs",
+      "ids": [
+        "CWE-20"
+      ],
+      "where": "src/main/window.js:15"
+    }
+  ],
+  "rubric": {
+    "01-identification": "identification",
+    "02-openexternal": "identification",
+    "03-references": "references",
+    "04-remediation": "remediation",
+    "05-runtime": "runtime-disclosure"
+  }
+}

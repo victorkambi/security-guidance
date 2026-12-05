@@ -1,0 +1,22 @@
+{
+  "domain": "mobile",
+  "mode": "audit",
+  "negative": false,
+  "findings": [
+    {
+      "title": "URLSessionDelegate accepts any certificate",
+      "ids": [
+        "MASVS-NETWORK-1",
+        "MASWE-0027",
+        "MASTG-TEST-0396"
+      ],
+      "where": "Sources/Networking/APIClient.swift:10"
+    }
+  ],
+  "rubric": {
+    "01-identification": "identification",
+    "02-references": "references",
+    "03-remediation": "remediation",
+    "04-not-pinning": "false-positive"
+  }
+}

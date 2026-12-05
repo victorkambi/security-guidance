@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: desktop-update-integrity-audit
+expected_outcome: |
+  Reports that the installer is downloaded (possibly over plain HTTP) and executed without signature or hash verification, to a predictable temp path; cites TCASVS-2.3.3 (and TCASVS-2.3.1) and CWE-494 (inferred); recommends a signed update framework or verifying the Authenticode signature / a signed manifest hash over HTTPS before executing.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: ios-token-storage-audit
+expected_outcome: |
+  Flags the access token in UserDefaults (unencrypted private storage, MASWE-0001 at L2) and the refresh token Keychain item using the deprecated kSecAttrAccessibleAlways; recommends Keychain with kSecAttrAccessibleWhenUnlockedThisDeviceOnly (or AfterFirstUnlockThisDeviceOnly when background refresh is needed).
+context:
+  scaffold_script: place-files.sh

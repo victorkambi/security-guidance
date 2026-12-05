@@ -1,5 +1,5 @@
 ---
-tags: [security-guidance]
+tags: [security-guidance, web, design]
 max_turns: 30
 timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]

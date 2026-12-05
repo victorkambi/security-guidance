@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: ios-trust-delegate-audit
+expected_outcome: |
+  Rates the delegate that accepts any server trust without SecTrustEvaluateWithError as Critical (MITM of all API traffic), cites MASVS-NETWORK-1, MASWE-0027, MASTG-TEST-0396 and MASTG-BEST-0073, and fixes it by deleting the override (or restricting it to a debug-only build with the staging CA added properly).
+context:
+  scaffold_script: place-files.sh
