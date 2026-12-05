@@ -1,0 +1,113 @@
+name: Model evals
+
+# Behavioural evals: runs the agent with each skill on the cases in
+# plugins/*/skills/*/evals and grades the answers. These are billed model runs,
+# so the workflow only starts by hand and every run has a cost ceiling.
+# Needs the ANTHROPIC_API_KEY repository secret. See docs/EVALS.md.
+#
+# A passing eval shows that the agent followed the playbooks on these
+# fixtures. It does not show that any code is secure.
+on:
+  workflow_dispatch:
+    inputs:
+      plugin:
+        description: Which plugin to evaluate
+        type: choice
+        options: [both, mobile-security-guidance, web-security-guidance]
+        default: both
+      case:
+        description: Case name glob (empty for all)
+        required: false
+        default: ""
+      tag:
+        description: Case tag, e.g. desktop, negative, audit (empty for all)
+        required: false
+        default: ""
+      runs:
+        description: Runs per case
+        required: false
+        default: "1"
+      model:
+        description: Agent model (empty for the CLI default)
+        required: false
+        default: ""
+      judge_model:
+        description: Model for LLM graders
+        required: false
+        default: haiku
+      max_cost_usd:
+        description: Hard cost ceiling per plugin, in USD
+        required: true
+        default: "5"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: model-evals
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: [mobile-security-guidance, web-security-guidance]
+    steps:
+      - uses: actions/checkout@v6
+        if: inputs.plugin == 'both' || inputs.plugin == matrix.plugin
+      - uses: actions/setup-node@v6
+        if: inputs.plugin == 'both' || inputs.plugin == matrix.plugin
+        with:
+          node-version: 24
+      - name: Validate cases (free)
+        if: inputs.plugin == 'both' || inputs.plugin == matrix.plugin
+        run: node scripts/evals.mjs validate ${{ matrix.plugin }}
+      - name: Install Claude Code
+        if: inputs.plugin == 'both' || inputs.plugin == matrix.plugin
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Run evals
+        if: inputs.plugin == 'both' || inputs.plugin == matrix.plugin
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          P: ${{ matrix.plugin }}
+          CASE: ${{ inputs.case }}
+          TAG: ${{ inputs.tag }}
+          RUNS: ${{ inputs.runs }}
+          MODEL: ${{ inputs.model }}
+          JUDGE: ${{ inputs.judge_model }}
+          MAX_COST: ${{ inputs.max_cost_usd }}
+        run: |
+          set -u
+          test -n "$ANTHROPIC_API_KEY" || { echo "::error::ANTHROPIC_API_KEY secret is not set"; exit 1; }
+          # The eval CLI refuses an eval dir inside skills/, so stage a copy at the plugin root.
+          cp -R "plugins/$P/skills/$P/evals" "plugins/$P/evals"
+          mkdir -p evals-results
+          args=(plugins/$P --trust-plugin --scaffold --no-publish --runs "$RUNS"
+                --judge-model "$JUDGE" --max-cost-usd "$MAX_COST" --threshold 0
+                --json "evals-results/$P.json" --output-dir "evals-results/$P"
+                --report "evals-results/$P.html")
+          [ -n "$CASE" ] && args+=(--case "$CASE")
+          [ -n "$TAG" ] && args+=(--tag "$TAG")
+          [ -n "$MODEL" ] && args+=(--model "$MODEL")
+          status=0
+          claude plugin eval "${args[@]}" || status=$?
+          # Exit 2 means the cost ceiling stopped the run; the partial results are still reported.
+          [ "$status" = 2 ] && echo "::warning::Cost ceiling of \$$MAX_COST reached; results are partial."
+          [ "$status" = 0 ] || [ "$status" = 2 ] || exit "$status"
+      - name: Summarise by platform
+        if: always() && (inputs.plugin == 'both' || inputs.plugin == matrix.plugin)
+        run: |
+          f="evals-results/${{ matrix.plugin }}.json"
+          [ -f "$f" ] || { echo "No results file." >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          node scripts/evals.mjs report "$f" --markdown >> "$GITHUB_STEP_SUMMARY"
+          node scripts/evals.mjs report "$f" > "evals-results/${{ matrix.plugin }}.report.json"
+      - uses: actions/upload-artifact@v4
+        if: always() && (inputs.plugin == 'both' || inputs.plugin == matrix.plugin)
+        with:
+          name: evals-${{ matrix.plugin }}
+          path: evals-results/
+          if-no-files-found: ignore
+          retention-days: 90
