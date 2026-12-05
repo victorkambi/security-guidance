@@ -1,9 +1,11 @@
 name: Refresh indexes
 
-# Rebuilds both plugin indexes from the latest OWASP repos and the MITRE CWE
-# catalog, and commits them when anything changed. OWASP pages are always
-# fetched live by the skills; the indexes only need refreshing so new ids are
-# searchable and CWE details stay current.
+# Moves the branch- and version-tracked pins in sources.lock.json (WSTG, MASTG
+# until it tags a release that matches MASWE v1.0.0, and the CWE catalog),
+# rebuilds both indexes at those pins, and commits when anything changed.
+# Tag-tracked sources (MASVS, MASWE, ASVS) never move here: adopting a new
+# OWASP release is a deliberate release of this repo. New upstream releases are
+# listed in the job summary; adopt one with `node scripts/lock.mjs update <key>`.
 on:
   schedule:
     - cron: "17 4 * * 1" # Mondays 04:17 UTC
@@ -24,6 +26,10 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
+      - name: Move branch- and version-tracked pins
+        run: |
+          node scripts/lock.mjs update --track branch,version | tee lock-changes.txt
+          { echo '## Upstream pins'; echo '```'; cat lock-changes.txt; echo; node scripts/lock.mjs status; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Fetch sources
         run: bash scripts/fetch-sources.sh sources
       - name: Build indexes
@@ -32,21 +38,12 @@ jobs:
         run: npm test
       - name: Commit if changed
         run: |
-          if git diff --quiet -- plugins; then
+          if git diff --quiet -- plugins sources.lock.json; then
             echo "Indexes unchanged."
             exit 0
           fi
-          summary=$(node -e '
-            const fs = require("fs");
-            const out = [];
-            for (const p of ["mobile", "web"]) {
-              const i = JSON.parse(fs.readFileSync(`plugins/${p}-security-guidance/skills/${p}-security-guidance/data/index.json`));
-              for (const [k, v] of Object.entries(i.sources)) out.push(`${k}@${(v.commit || v.version || "").slice(0, 7)}${v.latest_tag ? " (" + v.latest_tag + ")" : ""}`);
-            }
-            console.log(out.join(", "));
-          ')
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add plugins
-          git commit -m "chore(index): refresh from upstream" -m "$summary"
+          git add plugins sources.lock.json
+          git commit -m "chore(index): refresh from upstream" -m "$(grep -- '->' lock-changes.txt || echo 'Index metadata changed at the same pins.')"
           git push
