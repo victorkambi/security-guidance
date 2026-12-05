@@ -46,6 +46,7 @@ Read only the playbook you need:
 - **Design review** before writing code, native or multiplatform: [`references/design-review.md`](references/design-review.md)
 - **Samples**: find and adapt MASTG reference code: [`references/samples.md`](references/samples.md)
 - **Platform mapping** for KMP/CMP, Flutter/RN, macOS and desktop: [`references/platforms.md`](references/platforms.md)
+- **Report contract** for every audit, fix or design output: finding classes, evidence, official vs. inferred ids, what to list as not inspected: [`references/report.md`](references/report.md)
 
 ## Rules
 
@@ -56,6 +57,7 @@ Read only the playbook you need:
 5. **Adapt, don't paste.** Port samples to the project's language and architecture. Keep the attribution line when you quote OWASP text verbatim (CC BY-SA 4.0).
 6. **Be honest about coverage.** MASTG covers Android and iOS. macOS and desktop use adapted guidance (see `platforms.md`); their requirement ids come from OWASP TCASVS in web-security-guidance.
 7. If a fetch fails, use the index summary, say the page content wasn't fetched, and give the URL. Pages come from the upstream revision pinned for this release (`info` shows it); add `--live` only when the user asks for the newest upstream text.
+8. **Guidance, not a scanner.** This skill supplies requirements, weaknesses, tests and fixes; findings come only from what you inspect or run. Classify each item (vulnerability, missing requirement, hardening, context-dependent, needs runtime verification) per `references/report.md`, give evidence for every finding, and never call an app secure, scanned or tested beyond what you did. Optional mechanisms (pinning, root detection, obfuscation) are not vulnerabilities when absent.
 
 ## Disclose usage
 

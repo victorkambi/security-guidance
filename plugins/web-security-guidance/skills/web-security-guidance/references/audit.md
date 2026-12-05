@@ -1,6 +1,8 @@
 # Audit playbook (web, API, backend)
 
-Goal: walk the codebase through ASVS requirements at a chosen level and produce findings that each cite an ASVS requirement, a CWE, a WSTG test, a file:line, and a fix.
+Goal: walk the codebase through ASVS requirements at a chosen level and produce findings that each cite an ASVS requirement, a CWE, a WSTG test, a file:line, evidence, and a fix. Report them per `references/report.md`: it defines the finding classes (vulnerability, missing requirement, hardening, context-dependent, needs runtime verification), the evidence rules and the report sections.
+
+This playbook guides *your* inspection of the code. It is not a SAST or DAST run: server headers, TLS and deployed configuration are only known if you inspected them or a tool reported them.
 
 ## 1. Scope
 
@@ -24,33 +26,48 @@ Order that usually finds the most impact first: V8 Authorization, V6 Authenticat
 3. On a candidate issue, run `trace <ASVS-id>` for the CWE and the WSTG test, and `get <WSTG-id>` if you need the test steps to confirm it.
 4. Authorization needs reading, not grepping: list every route and check who can call it and on whose objects (IDOR is the most common high-severity web bug).
 
-## 4. Severity
+## 4. Classify, then rate severity
 
-- **Critical**: unauthenticated access to data or admin, injection reaching the database or OS, auth bypass, secrets exposed.
-- **High**: IDOR/broken object authorization, stored XSS, SSRF to internal services, weak session/token handling.
-- **Medium**: reflected XSS with mitigations, CSRF on state-changing actions, missing rate limiting on login, verbose errors.
-- **Low / Info**: missing headers, hardening, L3-only requirements.
+First classify each item (`references/report.md`), then rate severity by exploitability and impact in *this* app. The ASVS level of a requirement is not its severity.
+
+- **Critical**: unauthenticated access to data or admin, injection reaching the database or OS, auth bypass, token signatures not verified, secrets exposed.
+- **High**: IDOR / broken object-level authorization, stored XSS, SSRF to internal services, CORS that reflects any origin with credentials, weak session or token handling with a shown path.
+- **Medium**: reflected XSS with mitigations, CSRF on state-changing actions, missing rate limiting on login or reset, verbose errors leaking internals.
+- **Low / Info**: missing requirements without a shown exploit path, missing headers, hardening, L3-only requirements.
+
+Consistent calls for common cases (each still depends on the evidence):
+
+| Observation | Class | Typical severity |
+|---|---|---|
+| Handler loads an object by client-supplied id without an ownership or tenant check (CWE-639, CWE-862) | Vulnerability | High |
+| JWT decoded without signature verification, `alg: none` accepted, or key confusion (CWE-347) | Vulnerability | Critical |
+| Session or JWT in `localStorage` | Context-dependent: exploitable only with XSS; note it and check for XSS sinks | Low / Medium |
+| Session cookie without `Secure` or `HttpOnly` (CWE-614, CWE-1004) | Missing requirement | Low / Medium |
+| State-changing cookie-authenticated endpoint without CSRF token, cookies `SameSite=Lax` or `Strict` (CWE-352, CWE-1275) | Missing requirement (SameSite covers most cross-site cases) | Low |
+| Same with `SameSite=None` or no SameSite and no token | Vulnerability | Medium |
+| Missing CSP, `X-Content-Type-Options`, frame protections, HSTS (ASVS V3) | Hardening, or Missing requirement at the chosen level; Vulnerability only with a shown XSS or framing path | Info / Low |
+| No rate limiting or lockout on login, MFA or reset (CWE-307) | Missing requirement | Medium |
+| Session never expires or isn't invalidated on logout (CWE-1463, CWE-1464; CWE-613 is deprecated) | Missing requirement | Low / Medium |
+| Outbound request to a user-supplied URL without an allowlist (CWE-918) | Vulnerability (Needs runtime verification for internal reachability) | High |
+| Header, TLS or server config you couldn't see (proxy, CDN, deployment) | Not inspected, or Needs runtime verification | none until checked |
 
 ## 5. Report format
 
+Use the sections and finding template in `references/report.md`. A web finding looks like this:
+
 ```markdown
-# Security audit: <app>, ASVS 5.0 level <n>
-Index: OWASP/ASVS@<sha>, WSTG@<sha>, CWE <version> (from `info`). Date.
-
-## Summary
-| Severity | Count | ... one line per top finding ...
-
-## Findings
-### [High] Order lookup doesn't check ownership (IDOR)
+### F-01 [High] Order lookup doesn't check ownership (Vulnerability)
+- Component: orders API, GET /orders/:id
 - Requirement: ASVS-8.2.2 · Weakness: CWE-639 · Test: WSTG-ATHZ-04
+- Mapping: CWE official (ASVS mapping); WSTG inferred
 - Where: `src/orders/orders.controller.ts:57`
 - Evidence: <3-6 lines>
-- Why it matters: <app-specific>
-- Fix: <concrete change> (see `references/fix.md`)
-- Verify: <WSTG steps or an automated test>
-
-## Not verified
-## Coverage: chapters checked, level, out of scope
-
-### OWASP references
+- Method / confidence: static inspection / confirmed
+- Impact: any logged-in user reads any order, including addresses and payment metadata.
+- Exploitability: authenticated, sequential ids, no interaction needed.
+- Remediation: scope the query to the caller (see `references/fix.md`).
+- Verification: integration test requesting another user's order expects 404; WSTG-ATHZ-04 steps.
+- Residual risk: other routes using the same repository method (listed).
 ```
+
+Put the index revisions in the scope section (`node scripts/sg.mjs info`): `OWASP/ASVS@<sha>, WSTG@<sha>, CWE <version>`.

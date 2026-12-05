@@ -27,7 +27,8 @@ Data: <what> · Sensitivity: <high/med/low> · Profile: <L1/L2/R/P>
 | Token at rest | Encrypt with a non-exportable AES-GCM key in the platform keystore | Android Keystore (StrongBox if available) / iOS Keychain `kSecAttrAccessibleWhenUnlockedThisDeviceOnly` | MASWE-0001, MASWE-0003, MASTG-BEST-0050 |
 | ... |
 Must not: <the weaknesses this design rules out, by id>
-Verify with: <MASTG-TEST ids the implementation should pass>
+Deferred / hardening: <considered and not required at this profile, with the reason>
+Verify with: <MASTG-TEST ids the implementation should pass; mark the ones needing a device as runtime>
 ```
 
 6. **Hand off to implementation**: the "Verify with" tests become review checks. After coding, run the audit playbook on the diff for those ids only.
@@ -36,8 +37,9 @@ Verify with: <MASTG-TEST ids the implementation should pass>
 ## Defaults worth knowing (confirm with search; upstream may have changed)
 
 - Secrets at rest: platform keystore-backed keys, never hardcoded keys or keys in prefs. Jetpack `security-crypto` (`EncryptedSharedPreferences`/`EncryptedFile`) is deprecated; search for the current recommendation before using it.
-- Biometrics for sensitive actions: bind to a keystore key (`CryptoObject` / Keychain access control), invalidate on enrollment change, no silent fallback to device credential when the profile forbids it.
-- Network: platform TLS defaults, no custom trust managers or `URLSessionDelegate` that accept any cert, no cleartext exceptions; pinning only where the threat model needs it and with a rotation plan.
+- Biometrics for sensitive actions (L2: MASWE-0020, MASWE-0021, MASWE-0022): bind to a keystore key (`CryptoObject` / Keychain access control), invalidate on enrollment change, no silent fallback to device credential when the profile forbids it. Biometrics unlock a local key; they don't replace server-side authentication or authorization.
+- Profiles decide what is required: L1 controls are the baseline, L2 adds controls such as encryption in private storage (MASWE-0001), pinning and biometric binding, and R (resilience: root detection, obfuscation, anti-debugging) is never a substitute for L1/L2 controls. Write the profile in the decision record and mark anything beyond it as hardening.
+- Network: platform TLS validation is mandatory (MASVS-NETWORK-1): no custom trust managers or `URLSessionDelegate` that accept any cert, no cleartext exceptions. Identity pinning (MASVS-NETWORK-2, MASWE-0028) is an L2 control and a defence-in-depth layer, not a replacement for TLS validation. Add it when the profile is L2 and the threat model includes adversaries with a trusted certificate, and only with public-key pins, a backup pin and a rotation plan; otherwise record it as a considered, deferred hardening item. The audit playbook classifies its absence the same way.
 - WebViews: no JS bridge on remote content, restrict file access, validate navigation.
 - IPC and deep links: treat every incoming intent/URL as untrusted input; avoid exporting components; verify App Links / Universal Links.
 - Logs, screenshots, clipboard, backups: keep sensitive data out by design rather than by cleanup.

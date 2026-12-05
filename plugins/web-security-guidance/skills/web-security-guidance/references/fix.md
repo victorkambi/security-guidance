@@ -4,6 +4,8 @@ Goal: turn each finding into a verified code change. The ASVS requirement is the
 
 Input can be this skill's audit, a scanner (ZAP, Burp, semgrep, CodeQL, Snyk Code, which usually cite a CWE), a pentest report, or a single bug.
 
+Before fixing, confirm the finding's class (`references/report.md`). Scanner output is tool-reported evidence, not proof: reproduce it in the code, and push back on items that are hardening or context-dependent (a missing header on an API that serves no HTML, CSRF on an endpoint that only accepts bearer tokens) instead of adding complexity to silence them.
+
 ## 1. Map the finding: requirement → weakness → test
 
 ```sh
@@ -30,16 +32,19 @@ node scripts/sg.mjs get WSTG-INJT-04       # how to prove it's fixed
 
 ## 4. Verify
 
+Say which of these you actually did; don't claim a check you didn't run.
+
 - Add a regression test that encodes the WSTG step: for example an integration test that requests another user's object and expects 403/404, or that sends `' OR 1=1--` and expects a normal result.
 - Add a static rule (semgrep, CodeQL, ESLint security plugin) when the bug class can recur.
 - Re-check the ASVS requirement text line by line.
+- Run the project's tests. If verifying needs a deployed environment (headers set by a proxy, TLS, cross-origin behaviour), list the exact steps under "Needs runtime verification".
 
 ## 5. Record
 
 ```markdown
 ### Fixed: <title>  (ASVS-8.2.2 · CWE-639 · WSTG-ATHZ-04)
 - Change: <what changed, files>
-- Mitigation: <CWE mitigation used, e.g. "Architecture and Design / centralized authorization">
-- Verified by: <test name> / <static rule> / WSTG steps
+- Mitigation: <CWE mitigation used, e.g. "Architecture and Design / centralized authorization">. If the CWE is deprecated, use the replacement `get` names.
+- Verified by: <what you ran: test name / static rule>; not run: <WSTG steps needing a deployed app>
 - Residual risk: <if any>
 ```

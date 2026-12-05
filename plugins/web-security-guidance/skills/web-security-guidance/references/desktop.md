@@ -39,4 +39,18 @@ TCASVS publishes no CWE mapping, so in `trace` every CWE next to a TCASVS requir
 - Custom commands validate input like any API endpoint (ASVS V1, V2, V4).
 - CSP set in config; no `dangerousRemoteDomainIpcAccess` unless required.
 
-In the report, cite TCASVS ids for client findings and ASVS ids for UI/web findings. Say that test steps were adapted, because TCASVS has no testing guide.
+## Classifying desktop findings
+
+Desktop apps run with the user's privileges, so another process running as the same user can usually read what the app can. Classify accordingly (`references/report.md`):
+
+| Observation | Class | Typical severity |
+|---|---|---|
+| Refresh token or password in a plaintext file or `localStorage` under the user profile | Missing requirement (TCASVS V3 data storage); Vulnerability if the file is readable by other users (permissions) or synced to cloud folders | Medium (High if world-readable or synced) |
+| Same, moved to the OS store (Keychain, DPAPI/Credential Manager, libsecret) via `safeStorage` or a keyring library | Fixed; residual risk: same-user malware while the session is unlocked | none |
+| Electron renderer with `nodeIntegration: true` or `contextIsolation: false` that loads remote or user content | Vulnerability | Critical |
+| Same, local bundled content only | Missing requirement | Medium |
+| `ipcMain` handlers that don't validate `event.senderFrame` or arguments | Vulnerability when a renderer can reach privileged actions with untrusted content; otherwise Missing requirement | High / Medium |
+| Auto-update without signature verification (HTTPS only) | Missing requirement (TCASVS V2 build, deployment and hardening); Vulnerability if the update channel is plain HTTP | High |
+| No code signing or notarization | Missing requirement | Medium |
+
+In the report, cite TCASVS ids for client findings and ASVS ids for UI/web findings, and mark every CWE next to a TCASVS id as inferred. Say that test steps were adapted, because TCASVS has no testing guide, and list the checks that need the built app (fuses, signing, update flow) under "Needs runtime verification".

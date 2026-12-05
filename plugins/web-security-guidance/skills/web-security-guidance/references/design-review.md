@@ -23,8 +23,11 @@ Login, signup, password reset, MFA, passkeys; sessions, JWTs, API keys; OAuth/OI
 |---|---|---|---|
 | ASVS-6.4.x reset tokens | Single-use, 15 min expiry, hashed at rest | <library or table design> | CWE-640 |
 | ASVS-8.2.x object access | Ownership check in the repository layer | <policy/guard> | CWE-639 |
-Verify with: WSTG-ATHN-08, WSTG-ATHZ-04 (+ regression tests)
+Deferred / hardening: <considered and not required at this level, with the reason>
+Verify with: WSTG-ATHN-08, WSTG-ATHZ-04 (+ regression tests); mark steps that need a deployed app
 ```
+
+Keep required and optional apart: requirements at the chosen ASVS level are must-haves; anything above it, or defence in depth on top of a working control (an extra header, a WAF rule), goes under "Deferred / hardening" with its reason. The audit playbook classifies the same items the same way.
 
 5. **After coding**, run the audit playbook on the diff for those requirements only.
 

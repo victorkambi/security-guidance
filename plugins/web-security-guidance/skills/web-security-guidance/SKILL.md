@@ -44,6 +44,7 @@ Read only the playbook you need:
 - **Fix** findings (from your audit, a scanner like ZAP or semgrep, or a pentest report): [`references/fix.md`](references/fix.md)
 - **Design review** before writing code: [`references/design-review.md`](references/design-review.md)
 - **Desktop apps** (Windows, macOS, Linux; native, Electron, Tauri, WebView2): [`references/desktop.md`](references/desktop.md)
+- **Report contract** for every audit, fix or design output: finding classes, evidence, official vs. inferred ids, what to list as not inspected: [`references/report.md`](references/report.md)
 
 ## Rules
 
@@ -54,6 +55,7 @@ Read only the playbook you need:
 5. **Choose the ASVS level** explicitly (L1 baseline, L2 most apps with user data, L3 high assurance) and say which one you used.
 6. Keep attribution when quoting: ASVS/WSTG are CC BY-SA 4.0; CWE is © MITRE under the CWE Terms of Use.
 7. If a fetch fails, use the index summary, say the page content wasn't fetched, and give the URL. Pages come from the upstream revision pinned for this release (`info` shows it); add `--live` only when the user asks for the newest upstream text.
+8. **Guidance, not a scanner.** This skill supplies requirements, weaknesses, tests and fixes; findings come only from what you inspect or run. Classify each item (vulnerability, missing requirement, hardening, context-dependent, needs runtime verification) per `references/report.md`, give evidence for every finding, and never call an app secure, scanned or tested beyond what you did. Defence-in-depth extras (an additional header on an API with no HTML, a WAF, certificate pinning in clients) are not vulnerabilities when absent.
 
 ## Disclose usage
 
