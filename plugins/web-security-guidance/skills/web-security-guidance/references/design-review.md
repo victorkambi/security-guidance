@@ -11,8 +11,8 @@ Login, signup, password reset, MFA, passkeys; sessions, JWTs, API keys; OAuth/OI
 1. **One sentence** on the feature, plus its data, actors and trust boundaries (browser, API, worker, third parties).
 2. **Pull requirements by chapter**, at the target level:
    ```sh
-   node $SKILL/scripts/sg.mjs search "password reset" --mode design
-   node $SKILL/scripts/sg.mjs checklist web --chapter V6 --level 2
+   node scripts/sg.mjs search "password reset" --mode design
+   node scripts/sg.mjs checklist web --chapter V6 --level 2
    ```
 3. **For each requirement that applies**, decide the mechanism (library, middleware, config) and note the CWE it prevents: `trace <ASVS-id>`.
 4. **Write the decision record** in the PR, an ADR or the chat:

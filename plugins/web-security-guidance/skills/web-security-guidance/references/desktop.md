@@ -4,7 +4,7 @@ No OWASP standard targets desktop apps directly. Split the app in two:
 
 - **UI and web layer** (renderer, webview, any embedded web content, the backend it talks to): use this skill.
   ```sh
-  node $SKILL/scripts/sg.mjs checklist desktop --level 2
+  node scripts/sg.mjs checklist desktop --level 2
   ```
   This lists the ASVS chapters that apply: V1, V3, V5 to V8, V10 to V16.
 - **Local layer** (secrets on disk, crypto, IPC, auto-update, code integrity): use mobile-security-guidance `checklist desktop`, which maps the generic MASVS controls to desktop mechanisms (OS keychain / DPAPI / libsecret, code signing, notarization, local IPC).

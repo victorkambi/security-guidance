@@ -11,12 +11,12 @@ The feature touches any of: credentials, tokens or keys; local storage of person
 1. **State the feature in one sentence** and list the data it handles and where that data goes (memory, disk, keystore, network, other apps, logs).
 2. **Search in design mode** for each data flow, per target platform:
    ```sh
-   node $SKILL/scripts/sg.mjs search "store refresh token" --mode design --platform kmp
-   node $SKILL/scripts/sg.mjs search "biometric gate for payments" --mode design --platform android
+   node scripts/sg.mjs search "store refresh token" --mode design --platform kmp
+   node scripts/sg.mjs search "biometric gate for payments" --mode design --platform android
    ```
    Design mode returns best practices, weaknesses, knowledge and MASVS controls, which are the "what to do" and "what must not happen", not test procedures.
 3. **Read the 2 to 4 best entries** with `get`. Weaknesses (MASWE) have a *Mitigations* section; best practices (MASTG-BEST) have the platform API to use. `trace <MASWE-id>` lists the best practices and demos linked through tests, with secure examples first.
-4. **Decide per platform.** For multiplatform code, decide what lives in shared code and what must be `expect/actual` (or a platform channel) because it needs a platform security API. See `platforms.md`.
+4. **Decide per platform.** For multiplatform code, decide what lives in shared code and what must be `expect/actual` (or a platform channel) because it needs a platform security API. See `references/platforms.md`.
 5. **Write the decision record** (in the PR description, an ADR, or the chat):
 
 ```markdown

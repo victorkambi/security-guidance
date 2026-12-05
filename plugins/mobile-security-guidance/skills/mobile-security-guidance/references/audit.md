@@ -4,7 +4,7 @@ Goal: walk a codebase (or a diff) through the relevant controls and produce find
 
 ## 1. Scope (2 minutes, no fetching yet)
 
-- Detect the platforms from build files: `build.gradle(.kts)`/`AndroidManifest.xml` (android), `*.xcodeproj`/`Package.swift`/`Info.plist` (ios/macos), `kotlin("multiplatform")` (kmp), `pubspec.yaml` (flutter), `package.json` with `react-native` (rn) or `electron`/`tauri` (desktop). For anything beyond android/ios, read `platforms.md`.
+- Detect the platforms from build files: `build.gradle(.kts)`/`AndroidManifest.xml` (android), `*.xcodeproj`/`Package.swift`/`Info.plist` (ios/macos), `kotlin("multiplatform")` (kmp), `pubspec.yaml` (flutter), `package.json` with `react-native` (rn) or `electron`/`tauri` (desktop). For anything beyond android/ios, read `references/platforms.md`.
 - The app's backend, APIs and any web views served from your own site are web scope: audit them with **web-security-guidance** (ASVS/WSTG).
 - Ask for, or assume and state, the profile: `L1` (baseline), `L2` (apps with sensitive data: finance, health, identity), `R` (resilience against reverse engineering), `P` (privacy). Default `L1` plus `L2` when the app holds credentials or personal data.
 - For a diff review, limit scope to the controls that the changed files touch.
@@ -12,8 +12,8 @@ Goal: walk a codebase (or a diff) through the relevant controls and produce find
 ## 2. Build the plan from the index
 
 ```sh
-node $SKILL/scripts/sg.mjs checklist android --profile L2                 # all controls -> weaknesses -> tests
-node $SKILL/scripts/sg.mjs checklist android --control MASVS-STORAGE     # one group at a time for big apps
+node scripts/sg.mjs checklist android --profile L2                 # all controls -> weaknesses -> tests
+node scripts/sg.mjs checklist android --control MASVS-STORAGE     # one group at a time for big apps
 ```
 
 Work one MASVS group at a time: STORAGE, CRYPTO, AUTH, NETWORK, PLATFORM, CODE, RESILIENCE, PRIVACY. Don't fetch every test up front.
@@ -23,7 +23,7 @@ Work one MASVS group at a time: STORAGE, CRYPTO, AUTH, NETWORK, PLATFORM, CODE, 
 1. The index lists API names per entry. Use them as grep seeds: `search "<weakness title>" --mode audit --platform android` prints the matching tests and their APIs. `get MASTG-TEST-xxxx` when you need the exact steps or the list of risky APIs.
 2. Grep the codebase for those APIs, manifest flags, plist keys, and config (`android:allowBackup`, `usesCleartextTraffic`, `NSAllowsArbitraryLoads`, `MODE_WORLD_READABLE`, `setJavaScriptEnabled`, `addJavascriptInterface`, `SecureRandom(seed)`, `Cipher.getInstance("AES/ECB`, `kSecAttrAccessibleAlways`, `Log.d`, `print(`).
 3. For a hit, read the surrounding code and decide: real issue, false positive, or needs runtime confirmation. Static-only tests (`type: static`) can be concluded from code. `dynamic` tests need a device, so mark them "needs runtime verification" rather than guessing.
-4. `trace <TEST-id>` maps the hit to its control, weakness, best practice (the fix) and demos (reference code). Hand findings to `fix.md`.
+4. `trace <TEST-id>` maps the hit to its control, weakness, best practice (the fix) and demos (reference code). Hand findings to `references/fix.md`.
 
 ## 4. Severity
 

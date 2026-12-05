@@ -7,8 +7,8 @@ Input can be this skill's own audit, a scanner report (MobSF, semgrep, Android l
 ## 1. Map the finding: control → weakness → test → fix
 
 ```sh
-node $SKILL/scripts/sg.mjs search "<what the finding says, or the API>" --mode fix --platform android
-node $SKILL/scripts/sg.mjs trace <MASWE or MASTG-TEST id> --platform android
+node scripts/sg.mjs search "<what the finding says, or the API>" --mode fix --platform android
+node scripts/sg.mjs trace <MASWE or MASTG-TEST id> --platform android
 ```
 
 `trace` prints, per weakness:
@@ -22,9 +22,9 @@ node $SKILL/scripts/sg.mjs trace <MASWE or MASTG-TEST id> --platform android
 ## 2. Read only what the fix needs
 
 ```sh
-node $SKILL/scripts/sg.mjs get MASTG-BEST-0050                 # the pattern to implement
-node $SKILL/scripts/sg.mjs get MASTG-DEMO-0060                 # secure example with code
-node $SKILL/scripts/sg.mjs get MASWE-0001 --no-code            # Mitigations section if no best practice is linked
+node scripts/sg.mjs get MASTG-BEST-0050                 # the pattern to implement
+node scripts/sg.mjs get MASTG-DEMO-0060                 # secure example with code
+node scripts/sg.mjs get MASWE-0001 --no-code            # Mitigations section if no best practice is linked
 ```
 
 - A **secure example** (`kind: pass`) is reference code: port it.

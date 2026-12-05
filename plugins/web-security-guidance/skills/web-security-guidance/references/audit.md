@@ -11,8 +11,8 @@ Goal: walk the codebase through ASVS requirements at a chosen level and produce 
 ## 2. Plan from the index
 
 ```sh
-node $SKILL/scripts/sg.mjs checklist web --level 2              # chapters, requirement counts, WSTG categories
-node $SKILL/scripts/sg.mjs checklist web --chapter V8 --level 2 # requirements with CWE ids and WSTG tests
+node scripts/sg.mjs checklist web --level 2              # chapters, requirement counts, WSTG categories
+node scripts/sg.mjs checklist web --chapter V8 --level 2 # requirements with CWE ids and WSTG tests
 ```
 
 Order that usually finds the most impact first: V8 Authorization, V6 Authentication, V7 Session, V9 Tokens, V10 OAuth/OIDC, V1 Encoding/Injection, V4 API, V5 Files, V3 Frontend, V13 Configuration, V11/V12 Crypto/TLS, V14 Data protection, V16 Logging, V15 Architecture, V2 Business logic, V17 WebRTC.
@@ -46,7 +46,7 @@ Index: OWASP/ASVS@<sha>, WSTG@<sha>, CWE <version> (from `info`). Date.
 - Where: `src/orders/orders.controller.ts:57`
 - Evidence: <3-6 lines>
 - Why it matters: <app-specific>
-- Fix: <concrete change> (see fix.md)
+- Fix: <concrete change> (see `references/fix.md`)
 - Verify: <WSTG steps or an automated test>
 
 ## Not verified

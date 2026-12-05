@@ -1,13 +1,15 @@
 ---
 name: mobile-security-guidance
 description: "Security guidance for mobile apps from OWASP MASVS, MASWE and MASTG (controls, weaknesses, tests, best practices, native code demos), searched on demand. MANDATORY: run it FIRST for any security audit, security review or vulnerability fix of Android, iOS, KMP/CMP, Flutter, React Native or macOS code, and before writing code that touches storage, tokens, crypto, keys, auth, biometrics, network/TLS, WebViews, deep links, IPC, logging, permissions, privacy or anti-tampering. Platform security APIs change often (some are deprecated); this cites current ids and reference code. Not for web, API or backend code: use web-security-guidance."
+license: "Apache-2.0 for code; OWASP MAS content CC BY-SA 4.0. See data/LICENSE.md."
+compatibility: "Requires Node.js 18+ and HTTPS access to raw.githubusercontent.com (live OWASP pages). No npm install needed."
 ---
 
 # Mobile security guidance (OWASP MAS, loaded on demand)
 
 This skill is a router. The corpus (about 1,100 entries) never sits in context: a small index is searched locally, and only the pages you pick are fetched live from the OWASP GitHub repos, so the text is always the latest upstream version.
 
-`$SKILL` below is this skill's base directory. Needs Node 18+ and network access to `raw.githubusercontent.com`.
+Paths below are relative to this skill's directory (the folder holding this `SKILL.md`): run commands from there, or prefix that folder's path. Needs Node 18+ and network access to `raw.githubusercontent.com`.
 
 ## How the three OWASP MAS projects fit
 
@@ -22,13 +24,13 @@ MASVS is deliberately abstract; implementation guidance lives in MASTG best prac
 ## Commands
 
 ```sh
-node $SKILL/scripts/sg.mjs search "<goal or API>" [--platform P] [--mode audit|fix|design|samples] [--kind K]
-node $SKILL/scripts/sg.mjs get <ID>[,<ID>...]      # live page; demos inline their code (--no-code, --full)
-node $SKILL/scripts/sg.mjs trace <ID> [--platform P] # finding -> control -> weakness -> tests -> best practice -> demos
-node $SKILL/scripts/sg.mjs related <ID>             # direct links only
-node $SKILL/scripts/sg.mjs checklist <P> [--profile L1|L2|R|P] [--control MASVS-STORAGE]
-node $SKILL/scripts/sg.mjs list <kind> [--platform P]
-node $SKILL/scripts/sg.mjs info [--check]           # index version vs upstream
+node scripts/sg.mjs search "<goal or API>" [--platform P] [--mode audit|fix|design|samples] [--kind K]
+node scripts/sg.mjs get <ID>[,<ID>...]      # live page; demos inline their code (--no-code, --full)
+node scripts/sg.mjs trace <ID> [--platform P] # finding -> control -> weakness -> tests -> best practice -> demos
+node scripts/sg.mjs related <ID>             # direct links only
+node scripts/sg.mjs checklist <P> [--profile L1|L2|R|P] [--control MASVS-STORAGE]
+node scripts/sg.mjs list <kind> [--platform P]
+node scripts/sg.mjs info [--check]           # index version vs upstream
 ```
 
 Platforms `P`: `android`, `ios`, `kmp`, `cmp`, `flutter`, `react-native`, `mobile`, `macos`, `desktop`.
@@ -37,13 +39,13 @@ Demos are tagged `secure example` (kind pass) or `vulnerable example` (kind fail
 
 ## Pick a mode, then read its playbook
 
-From `$SKILL/references/`, read only what you need:
+Read only the playbook you need:
 
-- **Audit** a codebase or diff: `audit.md`
-- **Fix** findings (from your audit, a scanner, or a pentest report): `fix.md`
-- **Design review** before writing code, native or multiplatform: `design-review.md`
-- **Samples**: find and adapt MASTG reference code: `samples.md`
-- **Platform mapping** for KMP/CMP, Flutter/RN, macOS and desktop: `platforms.md`
+- **Audit** a codebase or diff: [`references/audit.md`](references/audit.md)
+- **Fix** findings (from your audit, a scanner, or a pentest report): [`references/fix.md`](references/fix.md)
+- **Design review** before writing code, native or multiplatform: [`references/design-review.md`](references/design-review.md)
+- **Samples**: find and adapt MASTG reference code: [`references/samples.md`](references/samples.md)
+- **Platform mapping** for KMP/CMP, Flutter/RN, macOS and desktop: [`references/platforms.md`](references/platforms.md)
 
 ## Rules
 

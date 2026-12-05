@@ -5,18 +5,18 @@ MASTG demos (`MASTG-DEMO-nnnn`) are small native apps: a Kotlin/Java or Swift/Ob
 ## Find
 
 ```sh
-node $SKILL/scripts/sg.mjs search "<API or behaviour>" --mode samples --platform android
-node $SKILL/scripts/sg.mjs trace MASTG-TEST-0291          # demos for a test, secure examples first
-node $SKILL/scripts/sg.mjs trace MASWE-0001               # demos for a weakness, via its tests
-node $SKILL/scripts/sg.mjs list demo --platform ios
+node scripts/sg.mjs search "<API or behaviour>" --mode samples --platform android
+node scripts/sg.mjs trace MASTG-TEST-0291          # demos for a test, secure examples first
+node scripts/sg.mjs trace MASWE-0001               # demos for a weakness, via its tests
+node scripts/sg.mjs list demo --platform ios
 ```
 
 ## Read
 
 ```sh
-node $SKILL/scripts/sg.mjs get MASTG-DEMO-0061            # page + sample files inline (160 lines per file)
-node $SKILL/scripts/sg.mjs get MASTG-DEMO-0061 --no-code  # prose only
-node $SKILL/scripts/sg.mjs get MASTG-DEMO-0061 --full     # untruncated files
+node scripts/sg.mjs get MASTG-DEMO-0061            # page + sample files inline (160 lines per file)
+node scripts/sg.mjs get MASTG-DEMO-0061 --no-code  # prose only
+node scripts/sg.mjs get MASTG-DEMO-0061 --full     # untruncated files
 ```
 
 ## Use

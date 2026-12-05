@@ -7,8 +7,8 @@ Input can be this skill's audit, a scanner (ZAP, Burp, semgrep, CodeQL, Snyk Cod
 ## 1. Map the finding: requirement → weakness → test
 
 ```sh
-node $SKILL/scripts/sg.mjs search "<finding title or CWE>" --mode fix
-node $SKILL/scripts/sg.mjs trace CWE-89          # or trace ASVS-1.2.4, or trace WSTG-INJT-04
+node scripts/sg.mjs search "<finding title or CWE>" --mode fix
+node scripts/sg.mjs trace CWE-89          # or trace ASVS-1.2.4, or trace WSTG-INJT-04
 ```
 
 `trace` prints the ASVS requirement(s), the CWE(s), the WSTG test(s), and where the fix comes from. Unmarked links come from upstream mappings; `~related by search` ones are suggestions to check.
@@ -16,9 +16,9 @@ node $SKILL/scripts/sg.mjs trace CWE-89          # or trace ASVS-1.2.4, or trace
 ## 2. Read only what the fix needs
 
 ```sh
-node $SKILL/scripts/sg.mjs get CWE-89             # mitigations by phase, detection methods
-node $SKILL/scripts/sg.mjs get ASVS-1.2.4         # the exact requirement text the fix must meet
-node $SKILL/scripts/sg.mjs get WSTG-INJT-04       # how to prove it's fixed
+node scripts/sg.mjs get CWE-89             # mitigations by phase, detection methods
+node scripts/sg.mjs get ASVS-1.2.4         # the exact requirement text the fix must meet
+node scripts/sg.mjs get WSTG-INJT-04       # how to prove it's fixed
 ```
 
 ## 3. Write the fix
