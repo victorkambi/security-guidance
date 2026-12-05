@@ -11,6 +11,8 @@ export const SOURCES = {
   masvs: { repo: 'OWASP/masvs', dir: 'masvs', branch: 'master', track: 'tag', web: 'https://mas.owasp.org/MASVS' },
   maswe: { repo: 'OWASP/maswe', dir: 'maswe', branch: 'main', track: 'tag', web: 'https://mas.owasp.org/MASWE' },
   asvs: { repo: 'OWASP/ASVS', dir: 'ASVS', branch: 'master', track: 'tag', web: 'https://github.com/OWASP/ASVS/blob' },
+  // Thick Client ASVS: the desktop requirement source (Windows, macOS, Linux clients).
+  tcasvs: { repo: 'OWASP/TCASVS', dir: 'TCASVS', branch: 'main', track: 'tag', web: 'https://github.com/OWASP/TCASVS/blob' },
   // WSTG's newest tag (v4.2) is from 2020; master carries years of fixes since.
   wstg: { repo: 'OWASP/wstg', dir: 'wstg', branch: 'master', track: 'branch', web: 'https://owasp.org/www-project-web-security-testing-guide/latest' },
   cwe: { repo: 'MITRE CWE', dir: 'cwe', track: 'version', web: 'https://cwe.mitre.org' },

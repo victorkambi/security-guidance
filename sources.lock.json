@@ -25,6 +25,12 @@
       "ref": "v5.0.0_release",
       "commit": "5cf9b032440be53ce345ab3c130fda46ba1ce7a2"
     },
+    "tcasvs": {
+      "repo": "OWASP/TCASVS",
+      "track": "tag",
+      "ref": "v5.0.2",
+      "commit": "9c05d7ae8d7a5934688f8e396444c9e0b25a2074"
+    },
     "wstg": {
       "repo": "OWASP/wstg",
       "track": "branch",

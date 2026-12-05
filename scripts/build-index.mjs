@@ -2,11 +2,11 @@
 // Builds the two plugin indexes from local copies of the upstream sources:
 //
 //   plugins/mobile-security-guidance/.../data/index.json   MASVS, MASWE, MASTG
-//   plugins/web-security-guidance/.../data/index.json      ASVS, CWE, WSTG (+ cwe.json details)
+//   plugins/web-security-guidance/.../data/index.json      ASVS, TCASVS, CWE, WSTG (+ cwe.json details)
 //
 //   node scripts/build-index.mjs --src <dir> [--reuse-cwe]
 //
-// <dir> holds checkouts named mastg, masvs, maswe, ASVS, wstg and cwe/cwec.xml,
+// <dir> holds checkouts named mastg, masvs, maswe, ASVS, TCASVS, wstg and cwe/cwec.xml,
 // fetched by scripts/fetch-sources.sh at the revisions pinned in
 // sources.lock.json. Each checkout must be at its pinned commit. The indexes
 // hold metadata only (ids, titles, short summaries, links, upstream paths);
@@ -262,6 +262,55 @@ function indexAsvs(root) {
   return ver;
 }
 
+// ---------- TCASVS (Thick Client ASVS): the desktop requirement source ----------
+// Same chapter layout as ASVS 5.0, but its own V1..V6 numbering, so ids carry
+// the TCASVS- prefix (TCASVS-V3 chapter, TCASVS-3.3.1 requirement) to stay
+// distinct from ASVS-V3 / ASVS-3.3.1. Rows: | V3.3.1 | text | level | source |
+function indexTcasvs(root) {
+  const versions = existsSync(root) ? readdirSync(root).filter((d) => /^\d+\.\d+(\.\d+)?$/.test(d)) : [];
+  const ver = versions.sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).pop();
+  if (!ver) return null;
+  const dir = join(root, ver, 'en');
+  for (const file of readdirSync(dir).sort()) {
+    const m = file.match(/^0x\d+-V(\d+)-(.+)\.md$/);
+    if (!m) continue;
+    const text = readFileSync(join(dir, file), 'utf8');
+    const chapter = `V${m[1]}`;
+    const path = `${ver}/en/${file}`;
+    const objective = (text.match(/## Control Objective\s+([\s\S]*?)\n## /) ?? [])[1] ?? '';
+    add({
+      id: `TCASVS-${chapter}`,
+      kind: 'tcasvs-chapter',
+      title: m[2].replace(/-/g, ' '),
+      platforms: ['desktop'],
+      chapter,
+      summary: summarize(objective),
+      src: 'tcasvs',
+      path,
+    });
+    let section = '';
+    for (const line of text.split('\n')) {
+      const h = line.match(/^## (V\d+\.\d+) (.+)/);
+      if (h) section = `${h[1]} ${h[2].trim()}`;
+      const r = line.match(/^\|\s*V(\d+\.\d+\.\d+)\s*\|\s*(.+?)\s*\|\s*(\d)\s*\|\s*[^|]*\|\s*$/);
+      if (!r) continue;
+      add({
+        id: `TCASVS-${r[1]}`,
+        kind: 'tcasvs-requirement',
+        title: section,
+        platforms: ['desktop'],
+        chapter,
+        level: Number(r[3]),
+        summary: stripMd(r[2]),
+        terms: codeTerms(r[2], 6),
+        src: 'tcasvs',
+        path,
+      });
+    }
+  }
+  return ver;
+}
+
 // ---------- WSTG ----------
 function indexWstg(root) {
   for (const file of walk(join(root, 'document'))) {
@@ -455,7 +504,7 @@ for (const [key, r] of Object.entries(REPOS)) {
     web: r.web,
   };
 }
-const ORDER = ['masvs-control', 'weakness', 'test', 'best-practice', 'knowledge', 'demo', 'technique', 'tool', 'app', 'test-v1', 'asvs-chapter', 'asvs-requirement', 'cwe', 'wstg-test'];
+const ORDER = ['masvs-control', 'weakness', 'test', 'best-practice', 'knowledge', 'demo', 'technique', 'tool', 'app', 'test-v1', 'asvs-chapter', 'asvs-requirement', 'tcasvs-chapter', 'tcasvs-requirement', 'cwe', 'wstg-test'];
 
 function write(profile, srcKeys, license, extra = {}) {
   entries.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.id.localeCompare(b.id, undefined, { numeric: true }));
@@ -478,9 +527,10 @@ indexMaswe(join(SRC, REPOS.maswe.dir));
 link();
 write('mobile', ['mastg', 'masvs', 'maswe'], 'Derived from OWASP MASTG, MASVS and MASWE. CC BY-SA 4.0. See NOTICE.md.');
 
-// Web: ASVS -> CWE -> WSTG.
+// Web: ASVS -> CWE -> WSTG, plus TCASVS for desktop clients.
 entries = [];
 sources.asvs.version = indexAsvs(join(SRC, REPOS.asvs.dir));
+sources.tcasvs.version = indexTcasvs(join(SRC, REPOS.tcasvs.dir));
 const cweMap = asvsCweMap(join(SRC, REPOS.asvs.dir));
 for (const e of entries) {
   if (e.kind === 'asvs-requirement' && cweMap.has(e.id)) e.cwe = cweMap.get(e.id);
@@ -492,5 +542,5 @@ const cwe = !existsSync(cweXml) && 'reuse-cwe' in args ? reuseCwe() : indexCwe(c
 if (LOCK.cwe && cwe.version !== LOCK.cwe.ref) console.warn(`warning: CWE catalog is ${cwe.version}, but ${LOCK_FILE} pins ${LOCK.cwe.ref}`);
 sources.cwe = { repo: 'MITRE CWE', track: 'version', ref: cwe.version, version: cwe.version, committed: cwe.date, url: LOCK.cwe?.url, sha256: LOCK.cwe?.sha256 ?? undefined, web: SOURCES.cwe.web };
 link();
-write('web', ['asvs', 'wstg', 'cwe'], 'Derived from OWASP ASVS and WSTG (CC BY-SA 4.0) and MITRE CWE (CWE Terms of Use). See NOTICE.md.');
+write('web', ['asvs', 'tcasvs', 'wstg', 'cwe'], 'Derived from OWASP ASVS, TCASVS and WSTG (CC BY-SA 4.0) and MITRE CWE (CWE Terms of Use). See NOTICE.md.');
 writeFileSync(join(OUT.web, 'cwe.json'), `{\n${Object.entries(cwe.details).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(',\n')}\n}\n`);
