@@ -39,9 +39,9 @@
     },
     "cwe": {
       "track": "version",
-      "ref": "4.14",
-      "url": "https://cwe.mitre.org/data/xml/cwec_v4.14.xml.zip",
-      "sha256": null
+      "ref": "5.0",
+      "url": "https://cwe.mitre.org/data/xml/cwec_v5.0.xml.zip",
+      "sha256": "bcda44c9abf61ff977f50c3c6649eea5a97a7b0626b0396c2c3ec4bfb973a3dc"
     }
   }
 }
