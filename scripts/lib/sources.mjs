@@ -26,3 +26,21 @@ export const RELEASE_TAG = /^v?\d+(\.\d+)*(_release)?$/;
 export const cweZipUrl = (version) => `https://cwe.mitre.org/data/xml/cwec_v${version}.xml.zip`;
 
 export const byVersionDesc = (a, b) => b.localeCompare(a, undefined, { numeric: true });
+
+/** "5.0" -> "5", "4.21" -> "4". CWE major versions change the XML schema. */
+export const majorOf = (version) => String(version ?? '').split('.')[0];
+
+/** Where each plugin's generated index lives (its `sources` field records what it was built from). */
+export const INDEX_FILES = {
+  mobile: 'plugins/mobile-security-guidance/skills/mobile-security-guidance/data/index.json',
+  web: 'plugins/web-security-guidance/skills/web-security-guidance/data/index.json',
+};
+
+/** Standing compatibility notes, printed by `lock.mjs status`. */
+export const NOTES = {
+  mastg: ['tracks master until a MASTG release tag uses MASWE v1.0.0 ids (MASWE renumbered; MASTG v2.0.0 uses the old ids). test/index.test.mjs fails if tests stop resolving to weaknesses.'],
+  maswe: ['adopting a new MASWE release needs a compatible MASTG revision: rebuild and run npm test before committing.'],
+  masvs: ['MASWE weaknesses map to MASVS control ids: check test/index.test.mjs "mobile: graph links" after a bump.'],
+  asvs: ['ASVS 5.0 publishes no CWE column; the CWE links come from 5.0/mappings (v5.0.be ids). A new release may drop or rename that file.'],
+  wstg: ['tracks master: the newest tag (v4.2) is from 2020.'],
+};
