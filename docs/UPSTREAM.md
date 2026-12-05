@@ -1,0 +1,70 @@
+# Upstream sources: pinning, checks and adoption
+
+Both plugin indexes are built from upstream sources pinned in [`sources.lock.json`](../sources.lock.json). A given version of the plugins therefore always maps to the same OWASP commits and the same CWE catalog, and `sg.mjs get` fetches pages at those commits.
+
+## What is pinned, and how
+
+| Source | Tracks | Pin | Moves |
+|---|---|---|---|
+| MASVS, MASWE, ASVS, TCASVS | release tags | tag + commit | **deliberately** (a release of this repo) |
+| MASTG | `master` for now | commit | weekly |
+| WSTG | `master` | commit | weekly |
+| CWE | numbered catalog releases | version + URL + **sha256** | weekly within the pinned major version; a new major version (new XML schema) **deliberately** |
+
+MASTG stays on `master` until a MASTG release tag uses the MASWE v1.0.0 ids (MASWE renumbered its ids; MASTG v2.0.0 still uses the old ones). WSTG's newest tag is from 2020.
+
+## Integrity
+
+- OWASP sources are checked out at the pinned commit; `build-index.mjs` refuses to build from any other revision.
+- The CWE catalog is verified against its pinned sha256 by `scripts/fetch-sources.sh` (through `node scripts/lock.mjs verify`). The script **fails closed**: no pinned checksum, a different checksum, or a download that is not a ZIP stops it.
+- `build-index.mjs` checks that the catalog's `Version` equals the pinned version and that its XML schema is one the parser supports (`scripts/lib/cwe.mjs`, `SUPPORTED_SCHEMA_MAJORS`), and records version, date, schema, URL and sha256 in the web index. `sg.mjs info` prints them.
+- Overrides, both explicit and never set in CI:
+  - `SG_CWE_ZIP=<file>`: use an already-downloaded catalog instead of downloading it. It is still verified.
+  - `SG_ALLOW_UNVERIFIED=1`: development only. Accepts a catalog with **no** pinned checksum (never a mismatching one) and prints a warning.
+- Where `cwe.mitre.org` is unreachable, pin a checksum obtained out of band with `node scripts/lock.mjs set cwe <version> --sha256 <hex>`, then fetch with `SG_CWE_ZIP`. Record where the checksum came from in the commit message.
+
+## Checking freshness
+
+```sh
+node scripts/lock.mjs status              # text
+node scripts/lock.mjs status --markdown   # the table the weekly job puts in its summary
+node scripts/lock.mjs status --json       # for tooling
+node scripts/lock.mjs status --strict     # exit 1 if an index is stale against the lock, or CWE has no sha256
+```
+
+Each row reports, per source:
+
+| Field | Values |
+|---|---|
+| state | `current` (pin is the newest upstream revision), `behind` (a newer one exists), `unavailable` (the check failed; the error is shown) |
+| adoption | `weekly` (the refresh workflow will move it) or `deliberate` (a maintainer must, see below) |
+| index | `in-sync` (the committed index was built at the pin), `stale`, `missing` |
+| integrity | CWE only: `verified` (sha256 pinned) or `unverified` |
+
+`sg.mjs info` shows what an installed plugin was built from; `sg.mjs info --check` compares that with upstream from the user's machine.
+
+## The weekly refresh
+
+`.github/workflows/refresh-index.yml` runs every Monday:
+
+1. moves the weekly pins (`lock.mjs update --track branch,version`); new release tags and CWE major versions are listed, not applied;
+2. writes the upstream report to the job summary and keeps it as the `upstream-status` artifact;
+3. fetches with checksum verification, rebuilds, writes `index-diff` (ids added, removed, deprecated, retitled; mapping links gained or lost) to the summary, and runs `npm test`, which includes path checks against the checkouts;
+4. commits `sources.lock.json` and the indexes if they changed;
+5. opens or updates the issue **"Upstream releases to review"** when a deliberate adoption is pending, and **"Weekly index refresh failed"** when any step fails. The README badge shows the last run's result.
+
+## Adopting a release deliberately
+
+1. Read the upstream release notes. Look for renamed or removed ids, format changes and new mapping files.
+2. Move the pin: `node scripts/lock.mjs update <key>` (newest) or `node scripts/lock.mjs set <key> <tag|version>`.
+3. `npm run sources && npm run build`. For a new CWE major version, first compare the new XSD with the fields `scripts/lib/cwe.mjs` reads, add the major to `SUPPORTED_SCHEMA_MAJORS`, and extend `test/sources.test.mjs` with a fixture from the new release.
+4. `node scripts/index-diff.mjs` and review it. **Removed** ids are breaking for anyone who cited them; deprecated CWE ids stay in the index as stubs that name MITRE's suggested replacements.
+5. `npm test`. Compatibility checks that must pass: MASTG tests resolve to MASWE weaknesses, MASWE weaknesses map to existing MASVS controls, ASVS-to-CWE and MASWE-to-CWE links resolve, deprecated CWEs in mappings have replacements, TCASVS ids stay apart from ASVS ids.
+6. Check evals and playbooks for ids that changed (`grep -r <old-id> plugins/`), and rerun the affected model evals when you can (see `docs/EVALS.md`).
+7. Bump versions per the README's versioning rule, and list the new upstream set in the commit message.
+
+## Known compatibility notes
+
+- MASTG `master` vs. MASWE v1.0.0: see above. `test/index.test.mjs` fails if tests stop resolving to weaknesses.
+- ASVS 5.0 publishes no CWE column. The links come from its `5.0/mappings` files keyed by pre-renumbering `v5.0.be` ids; a new ASVS release may drop or rename them.
+- CWE 5.0 (schema 8.0) moved common names ("SQL Injection") from titles to alternate terms with Role `Common-Name`, replaced Categories with Groupings, and deprecated CWE-613 (Insufficient Session Expiration) in favour of CWE-1462, CWE-1463 and CWE-1464. CWE 4.21 carries the same content in schema 7.4.

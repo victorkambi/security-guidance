@@ -26,5 +26,11 @@ jobs:
           W=plugins/web-security-guidance/skills/web-security-guidance/scripts/sg.mjs
           node $M info
           node $M trace MASTG-TEST-0287
+          node $M checklist android --profile L2 > /dev/null
           node $W info
           node $W trace CWE-89
+          node $W checklist web --chapter V8 --level 2 > /dev/null
+          node $W checklist desktop > /dev/null
+      - name: CLI runs from each skill folder
+        run: |
+          for d in plugins/*/skills/*/; do (cd "$d" && node scripts/sg.mjs info > /dev/null); done

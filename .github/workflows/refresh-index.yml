@@ -1,11 +1,15 @@
 name: Refresh indexes
 
-# Moves the branch- and version-tracked pins in sources.lock.json (WSTG, MASTG
-# until it tags a release that matches MASWE v1.0.0, and the CWE catalog),
-# rebuilds both indexes at those pins, and commits when anything changed.
-# Tag-tracked sources (MASVS, MASWE, ASVS, TCASVS) never move here: adopting a new
-# OWASP release is a deliberate release of this repo. New upstream releases are
-# listed in the job summary; adopt one with `node scripts/lock.mjs update <key>`.
+# Weekly upstream check. Moves the pins the policy lets move unattended
+# (branch-tracked WSTG and MASTG, CWE releases within the pinned major version),
+# fetches them with checksum verification, rebuilds both indexes, runs the
+# tests and commits when anything changed.
+#
+# Release tags (MASVS, MASWE, ASVS, TCASVS) and new CWE major versions never
+# move here: they can rename ids or change the format. When one is available,
+# or when the run fails, the job opens (or updates) a GitHub issue. The job
+# summary always has the full upstream report and the index diff.
+# Process for adopting a release: docs/UPSTREAM.md.
 on:
   schedule:
     - cron: "17 4 * * 1" # Mondays 04:17 UTC
@@ -13,6 +17,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: refresh-index
@@ -27,15 +32,29 @@ jobs:
         with:
           node-version: 24
       - name: Move branch- and version-tracked pins
+        run: node scripts/lock.mjs update --track branch,version | tee lock-changes.txt
+      - name: Upstream report
         run: |
-          node scripts/lock.mjs update --track branch,version | tee lock-changes.txt
-          { echo '## Upstream pins'; echo '```'; cat lock-changes.txt; echo; node scripts/lock.mjs status; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - name: Fetch sources
+          node scripts/lock.mjs status --json > upstream-status.json
+          { echo '## Upstream sources'; node scripts/lock.mjs status --markdown; echo; echo '### Pins moved this run'; echo '```'; cat lock-changes.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Fetch sources (sha256-verified, fails closed)
         run: bash scripts/fetch-sources.sh sources
       - name: Build indexes
         run: node scripts/build-index.mjs --src sources
-      - name: Test
+      - name: Index changes
+        run: |
+          { echo '## Index changes'; node scripts/index-diff.mjs --markdown; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Test (includes upstream path checks against ./sources)
         run: npm test
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: upstream-status
+          path: |
+            upstream-status.json
+            lock-changes.txt
+          if-no-files-found: ignore
       - name: Commit if changed
         run: |
           if git diff --quiet -- plugins sources.lock.json; then
@@ -47,3 +66,29 @@ jobs:
           git add plugins sources.lock.json
           git commit -m "chore(index): refresh from upstream" -m "$(grep -- '->' lock-changes.txt || echo 'Index metadata changed at the same pins.')"
           git push
+      - name: Open an issue for releases that need deliberate adoption
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pending="$(node -e '
+            const r = JSON.parse(require("fs").readFileSync("upstream-status.json", "utf8"));
+            const rows = r.rows.filter((x) => x.state === "behind" && x.adoption === "deliberate");
+            console.log(rows.map((x) => `- **${x.key}**: pinned ${x.pinned?.ref}, upstream ${x.upstream?.ref}${x.notes.length ? ` (${x.notes.join("; ")})` : ""}`).join("\n"));
+          ')"
+          [ -n "$pending" ] || exit 0
+          title="Upstream releases to review"
+          body="$(printf '%s\n\n%s\n\nAdopt with the steps in docs/UPSTREAM.md. Run: %s' 'These upstream releases are newer than the pins and need a deliberate, reviewed adoption:' "$pending" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")"
+          num="$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq ".[] | select(.title == \"$title\") | .number" | head -1)"
+          if [ -n "$num" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$num" -f body="$body" > /dev/null
+          else gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -f body="$body" > /dev/null; fi
+      - name: Open an issue when the refresh fails
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Weekly index refresh failed"
+          body="The refresh-index run failed: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. The committed indexes are unchanged. Common causes: an upstream source unreachable, a sha256 mismatch on the CWE catalog, or an upstream change that broke the build or the tests."
+          num="$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq ".[] | select(.title == \"$title\") | .number" | head -1)"
+          if [ -n "$num" ]; then gh api "repos/$GITHUB_REPOSITORY/issues/$num/comments" -f body="$body" > /dev/null
+          else gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -f body="$body" > /dev/null; fi
