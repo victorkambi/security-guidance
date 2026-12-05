@@ -109,6 +109,7 @@ for (const [name, xml, version, major] of [
     assert.equal(byId['CWE-89'].abstraction, 'Base');
     assert.ok(byId['CWE-89'].parents.includes('CWE-943'));
     assert.ok(byId['CWE-89'].terms.includes('SQL Injection'));
+    assert.deepEqual(byId['CWE-89'].aka, ['SQL Injection'], 'Common-Name alternate term kept as aka');
     assert.ok(cat.details['CWE-89'].mitigations.length > 0, 'mitigations survive');
     assert.ok(cat.details['CWE-89'].detection.length > 0, 'detection methods survive');
     assert.ok(cat.details['CWE-89'].mitigations.every((m) => m.text && m.phase));

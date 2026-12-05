@@ -81,7 +81,12 @@ export function parseCweCatalog(xml) {
       .map((x) => attrs(x[1]))
       .filter((r) => r.Nature === 'ChildOf' && r.View_ID === '1000' && r.CWE_ID)
       .map((r) => `CWE-${r.CWE_ID}`);
-    const alt = all(body, 'Alternate_Term').map((t) => xmlText(first(t, 'Term'))).filter(Boolean);
+    // Schema 8 moved the common name out of the title ("... SQL Command ('SQL
+    // Injection')") into an Alternate_Term with Role Common-Name. Keep it as `aka`
+    // so search and display still know CWE-89 as "SQL Injection".
+    const altTerms = all(body, 'Alternate_Term').map((t) => ({ term: xmlText(first(t, 'Term')), common: /<Role>\s*Common-Name\s*<\/Role>/.test(t) })).filter((t) => t.term);
+    const aka = altTerms.filter((t) => t.common).map((t) => t.term);
+    const alt = [...aka, ...altTerms.filter((t) => !t.common).map((t) => t.term)];
     entries.push({
       id,
       kind: 'cwe',
@@ -90,6 +95,7 @@ export function parseCweCatalog(xml) {
       abstraction: a.Abstraction,
       status: status === 'Stable' ? undefined : status.toLowerCase(),
       summary: cut(description, 300),
+      aka: aka.length ? aka : undefined,
       terms: alt.slice(0, 6),
       parents: [...new Set(parents)],
       src: 'cwe',

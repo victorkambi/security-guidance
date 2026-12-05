@@ -227,6 +227,7 @@ const buildBM = () => {
     };
     addField(e.id, 3);
     addField(e.title, 3);
+    addField((e.aka ?? []).join(' '), 3);
     addField((e.terms ?? []).join(' '), 2);
     addField(e.summary, 1);
     addField([e.masvs, e.chapter, ...(e.code ?? [])].filter(Boolean).join(' '), 0.5);
@@ -294,7 +295,8 @@ const tag = (e) =>
   ]
     .filter(Boolean)
     .join(' · ');
-const line = (e, n = 150) => `${e.id}  [${tag(e)}]  ${e.title ?? ''}${e.summary ? `\n    ${trunc(e.summary, n)}` : ''}`;
+const aka = (e) => (e.aka?.length ? ` (${e.aka.join(', ')})` : '');
+const line = (e, n = 150) => `${e.id}  [${tag(e)}]  ${e.title ?? ''}${aka(e)}${e.summary ? `\n    ${trunc(e.summary, n)}` : ''}`;
 const short = (id) => {
   const e = get(id);
   if (!e) return id;
@@ -303,7 +305,7 @@ const short = (id) => {
     e.status !== 'deprecated' ? e.status : e.kind === 'cwe' ? `deprecated by MITRE${e.replaced_by?.length ? `; consider ${e.replaced_by.join(', ')}` : ''}` : null,
     e.level ? `L${e.level}` : null,
   ].filter(Boolean);
-  return `${e.id} ${e.title ?? ''}${notes.length ? ` (${notes.join(', ')})` : ''}`;
+  return `${e.id} ${e.title ?? ''}${aka(e)}${notes.length ? ` (${notes.join(', ')})` : ''}`;
 };
 const srcOf = (e) => INDEX.sources[e.src];
 /** How a source is pinned: "v2.0.0 (990472d)" for a tag, "master@6ebc1aa" for a branch, "4.14" for CWE. */
@@ -518,7 +520,7 @@ const header = (e, ref, body = '') => {
   const s = srcOf(e);
   const at = e.kind === 'cwe' ? `CWE ${s.version}` : `${s.repo} ${ref === s.commit ? pinLabel(s) : `${ref}, live`}`;
   const size = body ? ` · ~${Math.ceil(body.length / 4)} tokens` : '';
-  return [`# ${e.id}: ${e.title ?? ''}`, `[${tag(e)}]${size}`, ...rel, `Source: ${sourceUrl(e)} (${at})`, licenseLine(e), ''].join('\n');
+  return [`# ${e.id}: ${e.title ?? ''}${aka(e)}`, `[${tag(e)}]${size}`, ...rel, `Source: ${sourceUrl(e)} (${at})`, licenseLine(e), ''].join('\n');
 };
 
 const cweBody = (e) => {
