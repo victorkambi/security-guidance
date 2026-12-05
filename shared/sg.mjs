@@ -298,7 +298,11 @@ const line = (e, n = 150) => `${e.id}  [${tag(e)}]  ${e.title ?? ''}${e.summary 
 const short = (id) => {
   const e = get(id);
   if (!e) return id;
-  const notes = [DEMO_KIND[e.demo_kind], e.status !== 'deprecated' ? e.status : null, e.level ? `L${e.level}` : null].filter(Boolean);
+  const notes = [
+    DEMO_KIND[e.demo_kind],
+    e.status !== 'deprecated' ? e.status : e.kind === 'cwe' ? `deprecated by MITRE${e.replaced_by?.length ? `; consider ${e.replaced_by.join(', ')}` : ''}` : null,
+    e.level ? `L${e.level}` : null,
+  ].filter(Boolean);
   return `${e.id} ${e.title ?? ''}${notes.length ? ` (${notes.join(', ')})` : ''}`;
 };
 const srcOf = (e) => INDEX.sources[e.src];
@@ -510,6 +514,7 @@ const header = (e, ref, body = '') => {
   rels('ASVS', e.asvs);
   rels('WSTG', e.wstg);
   rels('Parent CWE', e.parents);
+  rels('Replaced by (MITRE suggestion)', e.replaced_by);
   const s = srcOf(e);
   const at = e.kind === 'cwe' ? `CWE ${s.version}` : `${s.repo} ${ref === s.commit ? pinLabel(s) : `${ref}, live`}`;
   const size = body ? ` · ~${Math.ceil(body.length / 4)} tokens` : '';
@@ -519,6 +524,10 @@ const header = (e, ref, body = '') => {
 const cweBody = (e) => {
   const d = cweDetails()[e.id] ?? {};
   const out = [e.summary ?? ''];
+  if (e.status === 'deprecated' || e.status === 'obsolete') {
+    out.push('', `**${e.id} is ${e.status} in CWE ${srcOf(e).version}.** Don't cite it as the weakness for a new finding. ${e.replaced_by?.length ? `MITRE suggests: ${e.replaced_by.map(short).join('; ')}. Pick the one that matches the finding.` : 'Search for a current entry.'}`);
+    if (e.asvs?.length) out.push(`ASVS's published mapping still points at it from ${e.asvs.join(', ')}.`);
+  }
   if (d.extended) out.push('', d.extended);
   if (d.mitigations?.length) {
     out.push('', '## Potential mitigations');
@@ -644,6 +653,8 @@ function cmdTrace() {
     // Official links first (ASVS's CWE mapping, CWE references inside WSTG),
     // then the closest matches by search, marked as such.
     const cwes = [...new Map(cwesOf(e).map((c) => [c.id, c])).values()];
+    // A mapping can point at a weakness MITRE has since deprecated; show its suggested replacements.
+    const replacements = ents(uniq(cwes.filter((c) => c.status === 'deprecated' || c.status === 'obsolete').flatMap((c) => c.replaced_by ?? []))).filter((c) => !cwes.includes(c));
     const topic = (e.kind === 'asvs-requirement' ? e.summary : e.title ?? '').slice(0, 200);
     const near = (kind, n, skip, allow = null) =>
       search(topic, { kinds: new Set([kind]), limit: 60 }).map((x) => x.e).filter((x) => !skip.has(x.id) && (!allow || allow.has(x.id))).slice(0, n);
@@ -676,11 +687,11 @@ function cmdTrace() {
     // For a requirement, keep suggestions inside the WSTG categories mapped to its chapter.
     const allow = e.kind === 'asvs-requirement' ? new Set(wstgForChapter(e.chapter).map((w) => w.id)) : null;
     const wstgNear = near('wstg-test', Math.max(0, 4 - wstg.size), new Set(wstg.keys()), allow?.size ? allow : null);
-    const fixFrom = [...cwes, ...cweNear].slice(0, 3).map((c) => c.id);
+    const fixFrom = [...cwes.filter((c) => c.status !== 'deprecated' && c.status !== 'obsolete'), ...replacements, ...cweNear].slice(0, 3).map((c) => c.id);
     blocks.push(
       block('Requirement (ASVS)', mark(reqs, reqNear)),
       ...(plat?.has('desktop') ? [block('Desktop requirement (TCASVS)', mark([], near('tcasvs-requirement', 3, new Set())))] : []),
-      block('Weakness (CWE)', mark(cwes.slice(0, 8), cweNear)),
+      block('Weakness (CWE)', [...mark(cwes.slice(0, 8), cweNear), ...replacements.map((x) => `  ${short(x.id)}  ~replacement suggested by MITRE for a deprecated entry`)]),
       block('Test (WSTG)', mark([...wstg.values()].slice(0, 8), wstgNear)),
       `Fix: ${fixFrom.length ? `get ${fixFrom.join(',')} for MITRE's potential mitigations; ` : ''}the ASVS requirement text is the acceptance criterion and the WSTG test is how to verify it.`,
       `Unmarked links are upstream mappings (ASVS's last CWE mapping, CWE ids cited in WSTG). "~related by search" ones are suggestions: check them.`,
@@ -834,7 +845,13 @@ async function cmdInfo() {
   console.log(`Upstream: ${Object.entries(INDEX.sources).map(([k, s]) => `${k.toUpperCase()} ${pinLabel(s)}`).join(' · ')}`);
   for (const [k, s] of Object.entries(INDEX.sources)) {
     const pin = s.commit ? `${s.repo} ${pinLabel(s)}` : `${s.repo} ${s.version ?? ''}`;
-    const notes = [s.track && `tracks ${s.track}`, s.latest_tag && s.latest_tag !== s.ref && `newest release ${s.latest_tag}`, s.version && s.commit && `version ${s.version}`].filter(Boolean);
+    const notes = [
+      s.track && `tracks ${s.track}`,
+      s.latest_tag && s.latest_tag !== s.ref && `newest release ${s.latest_tag} when built`,
+      s.version && s.commit && `version ${s.version}`,
+      s.schema && `XML schema ${s.schema}`,
+      s.track === 'version' && (s.sha256 ? `sha256 ${s.sha256.slice(0, 12)}… verified at build` : 'NO sha256: unverified download'),
+    ].filter(Boolean);
     console.log(`  ${k.padEnd(6)} ${pin} (${s.committed ?? '?'})${notes.length ? `, ${notes.join(', ')}` : ''}`);
   }
   console.log(`  counts: ${Object.entries(INDEX.counts).map(([k, v]) => `${k}=${v}`).join(' ')}`);
