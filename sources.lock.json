@@ -5,7 +5,7 @@
       "repo": "OWASP/mastg",
       "track": "branch",
       "ref": "master",
-      "commit": "6ebc1aa2b280bffbf5832e0849f079ce44146b6e"
+      "commit": "57813a2a01b61f75633a5adc57f1c970b442dc0b"
     },
     "masvs": {
       "repo": "OWASP/masvs",
@@ -35,7 +35,7 @@
       "repo": "OWASP/wstg",
       "track": "branch",
       "ref": "master",
-      "commit": "e89dbd9da300a7acea1d3e6795bf59a0a09a0b29"
+      "commit": "ee2541e1fd574ed18cbdc429deb43ac4378fa336"
     },
     "cwe": {
       "track": "version",
