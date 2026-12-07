@@ -1,0 +1,99 @@
+name: Release
+
+# Publishes a GitHub release when a version tag (vX.Y.Z) is pushed. The tag is
+# created and signed by a maintainer after the "chore: release X.Y.Z" commit
+# (scripts/release.mjs bump) is on main; see docs/RELEASING.md.
+#
+# The job:
+#   1. checks that the tag matches every manifest version at that commit;
+#   2. runs the test suite and the CLI smoke tests at the tag;
+#   3. writes release notes: the upstream set (MASTG, MASVS, MASWE, ASVS,
+#      TCASVS, WSTG, CWE) with compare links for moved pins, ids added,
+#      removed, deprecated or retitled in each index, and the repository
+#      changes since the previous release, grouped by Conventional Commit type;
+#   4. attaches each skill folder as a zip (without evals) plus SHA256SUMS;
+#   5. creates the per-plugin tags <plugin>--v<version> that Claude Code
+#      resolves plugin dependency ranges against.
+#
+# Re-running it for an existing tag (workflow_dispatch) updates the notes and
+# assets in place. GitHub sends no push event when more than three tags are
+# pushed at once: push tags one by one, or dispatch this workflow per tag.
+# Tooling (scripts/release.mjs) comes from the default branch, so older tags
+# can be (re)published too.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to publish or refresh, e.g. v0.5.0"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Tag matches the manifests
+        run: node scripts/release.mjs check "$TAG"
+
+      - name: Tag is on the default branch
+        run: git merge-base --is-ancestor "$TAG^{commit}" HEAD
+
+      - name: Test at the tag
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/at-tag" "$TAG"
+          cd "$RUNNER_TEMP/at-tag"
+          npm test
+          for d in plugins/*/skills/*/; do (cd "$d" && node scripts/sg.mjs info); done
+
+      - name: Release notes
+        run: |
+          node scripts/release.mjs notes --to "$TAG" --footer > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Package skills
+        run: node scripts/release.mjs pack "$RUNNER_TEMP/dist" --ref "$TAG"
+
+      - name: Per-plugin tags for Claude Code dependency resolution
+        run: |
+          sha="$(git rev-parse "$TAG^{commit}")"
+          for t in $(node scripts/release.mjs plugin-tags --ref "$TAG"); do
+            if git rev-parse -q --verify "refs/tags/$t" > /dev/null; then
+              echo "$t exists"
+            else
+              gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$t" -f sha="$sha" > /dev/null
+              echo "created $t -> ${sha:0:7}"
+            fi
+          done
+
+      - name: Publish the GitHub release
+        run: |
+          version="${TAG#v}"
+          newest="$(git tag --list 'v[0-9]*' | sed 's/^v//' | grep -vF -e '-' | sort -V | tail -1)"
+          latest=false; [ "$version" = "$newest" ] && latest=true
+          pre=false; case "$version" in *-*) pre=true; latest=false;; esac
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --prerelease="$pre" --latest="$latest"
+            gh release upload "$TAG" "$RUNNER_TEMP"/dist/* --clobber
+          else
+            gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --prerelease="$pre" --latest="$latest" "$RUNNER_TEMP"/dist/*
+          fi

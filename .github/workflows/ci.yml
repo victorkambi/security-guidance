@@ -16,6 +16,8 @@ jobs:
         node: [20, 24]
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # release-notes tests read history
       - uses: actions/setup-node@v6
         with:
           node-version: ${{ matrix.node }}
