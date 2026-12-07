@@ -1,6 +1,6 @@
 # security-guidance
 
-[![CI](https://github.com/victorkambi/security-guidance/actions/workflows/ci.yml/badge.svg)](https://github.com/victorkambi/security-guidance/actions/workflows/ci.yml) [![Refresh indexes](https://github.com/victorkambi/security-guidance/actions/workflows/refresh-index.yml/badge.svg)](https://github.com/victorkambi/security-guidance/actions/workflows/refresh-index.yml)
+[![CI](https://github.com/victorkambi/security-guidance/actions/workflows/ci.yml/badge.svg)](https://github.com/victorkambi/security-guidance/actions/workflows/ci.yml) [![Refresh indexes](https://github.com/victorkambi/security-guidance/actions/workflows/refresh-index.yml/badge.svg)](https://github.com/victorkambi/security-guidance/actions/workflows/refresh-index.yml) [![Release](https://img.shields.io/github/v/release/victorkambi/security-guidance)](https://github.com/victorkambi/security-guidance/releases)
 
 OWASP security guidance for coding agents, loaded on demand. One marketplace, two plugins:
 
@@ -73,18 +73,20 @@ A typical lookup costs 2 to 5k tokens instead of the whole corpus.
 ### Claude Code
 
 ```
-/plugin marketplace add victorkambi/security-guidance
+/plugin marketplace add victorkambi/security-guidance          # or ...#v0.5.0 to pin a release
 /plugin install mobile-security-guidance@security-guidance
 /plugin install web-security-guidance@security-guidance
 ```
 
-### Other agents (Codex, Cursor, Gemini CLI, Copilot, …)
+### Other agents (Codex, Cursor, Gemini CLI, Copilot, OpenCode, …)
 
 ```sh
-npx skills add victorkambi/security-guidance
+npx skills add victorkambi/security-guidance                   # or ...@v0.5.0 to pin a release
 ```
 
-Or copy a plugin's `skills/<name>/` folder into your agent's skills directory. Needs Node 18+ and network access to `raw.githubusercontent.com`.
+Or unzip a skill from a [release](https://github.com/victorkambi/security-guidance/releases) into your agent's skills directory. Needs Node 18+ and network access to `raw.githubusercontent.com`.
+
+Pinning, CI and team setups, the CLI and output contracts, and how updates arrive: [docs/CONSUMING.md](docs/CONSUMING.md). What each release changed upstream and here: [CHANGELOG.md](CHANGELOG.md).
 
 ## Use
 
@@ -132,22 +134,24 @@ npm run sources && npm run build && npm test
 node scripts/index-diff.mjs --against HEAD   # what the move added, removed, deprecated or retitled
 ```
 
-The full adoption process, the status report fields and the compatibility notes are in [docs/UPSTREAM.md](docs/UPSTREAM.md).
+The full adoption process, the status report fields and the compatibility notes are in [docs/UPSTREAM.md](docs/UPSTREAM.md). Cutting a release, and what its notes contain: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Repository layout
 
 ```
 AGENTS.md                     instructions for agents working on this repo
+CHANGELOG.md                  per release: upstream set, index changes, repository changes
 .claude-plugin/marketplace.json
+skills.sh.json                where the skills CLI (npx skills) finds both skills
 plugins/
   mobile-security-guidance/   .claude-plugin/plugin.json, skills/mobile-security-guidance/{SKILL.md, references/, scripts/sg.mjs, data/, evals/}
   web-security-guidance/      .claude-plugin/plugin.json, skills/web-security-guidance/{SKILL.md, references/, scripts/sg.mjs, data/, evals/}
 sources.lock.json             the upstream revisions both indexes are built from
 shared/sg.mjs                 the CLI, copied into each plugin by scripts/sync-shared.mjs
-scripts/                      lock.mjs, fetch-sources.sh, build-index.mjs, index-diff.mjs, evals.mjs, sync-shared.mjs
+scripts/                      lock.mjs, fetch-sources.sh, build-index.mjs, index-diff.mjs, evals.mjs, sync-shared.mjs, release.mjs
 shared/references/report.md   the report contract, copied into each skill
-docs/                         UPSTREAM.md (pinning and adoption), EVALS.md (eval cases and model runs)
-.github/workflows/            CI, the weekly index refresh, and the manual model-eval run
+docs/                         CONSUMING.md (for integrators), RELEASING.md, UPSTREAM.md (pinning and adoption), EVALS.md (eval cases and model runs)
+.github/workflows/            CI, the weekly index refresh, releases on tag push, and the manual model-eval run
 test/
 ```
 

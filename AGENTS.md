@@ -24,6 +24,8 @@ npm run build     # rebuild data/index.json (and web data/cwe.json) from ./sourc
 node scripts/lock.mjs status --markdown   # upstream freshness report (network)
 node scripts/index-diff.mjs --against HEAD   # ids added, removed, deprecated or retitled by a rebuild
 node scripts/evals.mjs validate            # check eval cases (free)
+node scripts/release.mjs notes --version X.Y.Z   # preview release notes (upstream diff + commits)
+node scripts/release.mjs bump X.Y.Z        # set plugin versions and write the CHANGELOG.md entry
 ```
 
 Smoke-test a CLI change from the skill folder, for example `node scripts/sg.mjs trace CWE-89`.
@@ -39,7 +41,9 @@ Smoke-test a CLI change from the skill folder, for example `node scripts/sg.mjs 
 - **Keep references one level deep:** `SKILL.md` links to every playbook, and playbooks name siblings by their `references/<file>.md` path instead of chaining further.
 - **Never invent OWASP or CWE ids** in playbooks or evals. Check them with `node scripts/sg.mjs get <ID>`.
 - **Keep the two skills parallel.** A change to one skill's structure, rules or CLI flags usually needs the same change in the other.
-- **Versions:** bump `version` in both `.claude-plugin/marketplace.json` and the plugin's `.claude-plugin/plugin.json` together.
+- **Versions:** live only in each `plugins/*/.claude-plugin/plugin.json`, and both plugins share one version. Never add `version` to marketplace entries (Claude Code warns when both are set). Change it only with `node scripts/release.mjs bump`; the release process is in `docs/RELEASING.md`.
+- **Release notes come from commit subjects,** so keep them Conventional and specific. Mark breaking changes with `!` or a `BREAKING CHANGE:` footer.
+- **Consumers depend on** the skill folder layout, the `sg.mjs` commands and flags, `search --json`, and the report contract (`docs/CONSUMING.md`). Changing any of them is a breaking change: say so in the commit.
 - **Licensing:** code is Apache-2.0. OWASP text is CC BY-SA 4.0 and CWE is © MITRE. Keep `NOTICE.md` and `data/LICENSE.md` accurate when adding sources.
 
 ## Evals

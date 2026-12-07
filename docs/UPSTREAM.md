@@ -61,7 +61,7 @@ Each row reports, per source:
 4. `node scripts/index-diff.mjs` and review it. **Removed** ids are breaking for anyone who cited them; deprecated CWE ids stay in the index as stubs that name MITRE's suggested replacements.
 5. `npm test`. Compatibility checks that must pass: MASTG tests resolve to MASWE weaknesses, MASWE weaknesses map to existing MASVS controls, ASVS-to-CWE and MASWE-to-CWE links resolve, deprecated CWEs in mappings have replacements, TCASVS ids stay apart from ASVS ids.
 6. Check evals and playbooks for ids that changed (`grep -r <old-id> plugins/`), and rerun the affected model evals when you can (see `docs/EVALS.md`).
-7. Bump versions per the README's versioning rule, and list the new upstream set in the commit message.
+7. Bump versions per the README's versioning rule with `node scripts/release.mjs bump X.Y.Z`, and list the new upstream set in the commit message. The release notes (docs/RELEASING.md) carry the compare links and id diff for consumers.
 
 ## Known compatibility notes
 

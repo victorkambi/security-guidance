@@ -1,0 +1,62 @@
+# Releasing
+
+A release is a signed tag `vX.Y.Z` on `main`. Pushing it runs [`.github/workflows/release.yml`](../.github/workflows/release.yml), which publishes the GitHub release that both install channels and the [consumer guide](CONSUMING.md) point to.
+
+## Where things are published
+
+| Channel | Reads from | What a release changes for it |
+|---|---|---|
+| Claude Code marketplace (`/plugin marketplace add victorkambi/security-guidance`) | `main`, or `#vX.Y.Z` when pinned | Users get a new copy only when the `version` in `plugin.json` changes. |
+| `npx skills add victorkambi/security-guidance[@vX.Y.Z]` | the repo at `main` or the tag; `skills.sh.json` lists the skill folders | Pinned installs move when users re-add at the new tag; unpinned ones follow `main` with `npx skills update`. |
+| GitHub release | the tag | Notes, two skill zips without `evals/`, `SHA256SUMS`. |
+| `<plugin>--v<version>` tags | created by the workflow | Claude Code resolves other plugins' dependency ranges against them. |
+
+There is no npm package. Both installers read GitHub directly, and `get` fetches OWASP pages from GitHub at runtime anyway, so an npm copy would add a registry, a token and a second thing to keep in sync without changing what users get. Reconsider if the page text is ever bundled for offline use, or if a standalone `npx` CLI for people (not agents) becomes a goal.
+
+## Version rule
+
+From the README: an upstream release that renames or removes ids bumps the **major** version, new upstream content the **minor**, index or wording fixes the **patch**. The release notes flag removed ids as breaking, so check the "Index changes" section before choosing the number.
+
+The version lives in each `plugins/*/.claude-plugin/plugin.json` (both plugins release together). The marketplace entries carry no version: Claude Code reads `plugin.json` first and warns when both are set.
+
+## Steps
+
+1. Get `main` to the state you want to ship: upstream adoptions per [UPSTREAM.md](UPSTREAM.md), `npm test` green.
+2. Preview the notes: `node scripts/release.mjs notes --version X.Y.Z`. Check the upstream table, removed ids and the commit list.
+3. Bump: `node scripts/release.mjs bump X.Y.Z`. It sets both `plugin.json` versions and writes the `CHANGELOG.md` entry. Review the diff, then `npm test`.
+4. Commit as `chore: release X.Y.Z`, signed, and merge it into `main`.
+5. Tag the release commit and push the tag on its own:
+   ```sh
+   git tag -s vX.Y.Z -m vX.Y.Z
+   git push origin main
+   git push origin vX.Y.Z
+   ```
+6. Watch the **Release** run. It refuses a tag that disagrees with the manifests or isn't on `main`, runs the tests at the tag, writes the notes to the job summary, then publishes. Re-run it from the Actions tab (input: the tag) to regenerate notes or assets; it updates the release in place.
+
+## What the notes contain
+
+`scripts/release.mjs notes` compares the release with the previous one (tag `v<prev>`, or the commit that set the previous version when there is no tag):
+
+- **Upstream sources:** one row per source and plugin (MASTG, MASVS, MASWE, ASVS, TCASVS, WSTG, CWE) with the previous and new pin, and for moved OWASP pins a GitHub compare link and, for tags, the upstream release notes link. This is the answer to "what changed in MASTG since the last release".
+- **Index changes:** entry counts per kind, and ids removed (breaking), newly deprecated, added, added as deprecated stubs, and retitled, plus mapping links gained or lost. Built from the committed `data/index.json` files at both refs with `scripts/index-diff.mjs`.
+- **Repository changes:** Conventional Commits since the previous release grouped by type, with breaking changes (`!` or `BREAKING CHANGE:`) first. Release commits are skipped and weekly `chore(index): refresh from upstream` commits are counted, not listed.
+- **Install this version:** the pinned commands for both channels (GitHub release only).
+
+Commit subjects become the notes, so keep them in the Conventional Commits form AGENTS.md asks for.
+
+## Backfilling and first release
+
+`CHANGELOG.md` was generated for 0.2.0 to 0.5.0 from history with `node scripts/release.mjs changelog --backfill`. To publish GitHub releases for versions that predate the workflow, tag the commit that set each version and push the tags **one at a time** (GitHub sends no push event when more than three tags are pushed together), or push them together and run the workflow by hand once per tag:
+
+| Version | Commit |
+|---|---|
+| 0.2.0 | `dc67510` |
+| 0.3.0 | `14050c3` |
+| 0.4.0 | `d287976` |
+| 0.5.0 | `11e39c1` |
+
+The workflow takes its tooling from `main`, so older tags publish with today's notes format; it marks only the newest version as the latest release.
+
+## Weekly refreshes and users
+
+The weekly `refresh-index` job commits new MASTG/WSTG/CWE metadata to `main` without changing the version. Claude Code marketplace users therefore see it only at the next release. If that gap matters, cut a patch release after refreshes that add ids; the notes for it will list exactly what the refreshes changed.
