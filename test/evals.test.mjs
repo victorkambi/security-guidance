@@ -92,15 +92,19 @@ test('SKILL.md frontmatter follows the Agent Skills spec', () => {
   }
 });
 
-test('manifests agree on names and versions', () => {
+test('manifests agree on names; versions live in plugin.json only and match', () => {
   const market = readJson(join(ROOT, '.claude-plugin', 'marketplace.json'));
   assert.deepEqual(market.plugins.map((x) => x.name).sort(), PLUGINS);
+  const versions = new Set();
   for (const entry of market.plugins) {
     const plugin = readJson(join(ROOT, entry.source, '.claude-plugin', 'plugin.json'));
     assert.equal(plugin.name, entry.name);
-    assert.equal(plugin.version, entry.version, `${entry.name}: marketplace ${entry.version} vs plugin ${plugin.version}`);
+    // Claude Code reads plugin.json first and warns when the entry sets a version too.
+    assert.equal(entry.version, undefined, `${entry.name}: set the version in plugin.json, not the marketplace entry`);
     assert.match(plugin.version, /^\d+\.\d+\.\d+$/);
+    versions.add(plugin.version);
   }
+  assert.equal(versions.size, 1, `plugins are released together: ${[...versions]}`);
 });
 
 test('trigger queries cover both directions', () => {
