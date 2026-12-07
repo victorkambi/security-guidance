@@ -1,0 +1,4 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "paths": ["./plugins/mobile-security-guidance/skills", "./plugins/web-security-guidance/skills"]
+}
