@@ -10,6 +10,8 @@
     "sources": "bash scripts/fetch-sources.sh sources",
     "build": "node scripts/build-index.mjs --src sources && node scripts/sync-shared.mjs",
     "sync": "node scripts/sync-shared.mjs",
-    "test": "node scripts/sync-shared.mjs --check && node --test test/*.test.mjs"
+    "test": "node scripts/sync-shared.mjs --check && node --test test/*.test.mjs",
+    "release:notes": "node scripts/release.mjs notes",
+    "release:bump": "node scripts/release.mjs bump"
   }
 }
