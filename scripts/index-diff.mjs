@@ -11,6 +11,7 @@
 
 import { readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { INDEX_FILES } from './lib/sources.mjs';
 
 const argv = process.argv.slice(2);
@@ -70,9 +71,10 @@ function print(name, d) {
   console.log(`${md ? '- ' : '  '}mapping links: +${d.links.added} / -${d.links.removed}`);
 }
 
-if (argv.length === 2) {
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+if (isMain && argv.length === 2) {
   print(`${argv[0]} -> ${argv[1]}`, diffIndexes(JSON.parse(readFileSync(argv[0], 'utf8')), JSON.parse(readFileSync(argv[1], 'utf8'))));
-} else {
+} else if (isMain) {
   for (const [profile, file] of Object.entries(INDEX_FILES)) {
     if (!existsSync(file)) continue;
     print(`${profile} (${against} -> working tree)`, diffIndexes(fromGit(file), JSON.parse(readFileSync(file, 'utf8'))));
