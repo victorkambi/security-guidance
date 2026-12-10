@@ -12,8 +12,8 @@ name: Release
 #      removed, deprecated or retitled in each index, and the repository
 #      changes since the previous release, grouped by Conventional Commit type;
 #   4. attaches each skill folder as a zip (without evals) plus SHA256SUMS;
-#   5. creates the per-plugin tags <plugin>--v<version> that Claude Code
-#      resolves plugin dependency ranges against.
+#   5. checks for the per-plugin tags <plugin>--v<version> that Claude Code
+#      resolves plugin dependency ranges against (pushed by the maintainer).
 #
 # Re-running it for an existing tag (workflow_dispatch) updates the notes and
 # assets in place. GitHub sends no push event when more than three tags are
@@ -73,17 +73,19 @@ jobs:
       - name: Package skills
         run: node scripts/release.mjs pack "$RUNNER_TEMP/dist" --ref "$TAG"
 
+      # GITHUB_TOKEN cannot create a ref whose tree holds workflow files, so the
+      # maintainer pushes these tags with the release tag (docs/RELEASING.md).
       - name: Per-plugin tags for Claude Code dependency resolution
         run: |
           sha="$(git rev-parse "$TAG^{commit}")"
+          missing=""
           for t in $(node scripts/release.mjs plugin-tags --ref "$TAG"); do
-            if git rev-parse -q --verify "refs/tags/$t" > /dev/null; then
-              echo "$t exists"
-            else
-              gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$t" -f sha="$sha" > /dev/null
-              echo "created $t -> ${sha:0:7}"
-            fi
+            if [ "$(git rev-parse -q --verify "refs/tags/$t^{commit}")" = "$sha" ]; then echo "$t ok"
+            else missing="$missing $t"; fi
           done
+          if [ -n "$missing" ]; then
+            echo "::warning::Missing plugin tags:$missing. Push them so plugin dependency ranges resolve: for t in$missing; do git tag \$t $TAG^{}; done; git push origin$missing"
+          fi
 
       - name: Publish the GitHub release
         run: |

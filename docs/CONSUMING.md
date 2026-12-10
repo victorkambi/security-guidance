@@ -43,7 +43,7 @@ The CLI sends anonymous usage data; set `DISABLE_TELEMETRY=1` or `DO_NOT_TRACK=1
 /plugin install web-security-guidance@security-guidance
 ```
 
-For everyone working in one repository, run `claude plugin marketplace add victorkambi/security-guidance --scope project` once and commit the `.claude/settings.json` it writes. Claude Code delivers a new copy only when the plugin `version` changes, and background auto-update for third-party marketplaces is off until a user turns it on in `/plugin` → Marketplaces. Plugins that depend on these can declare ranges such as `{ "name": "web-security-guidance", "version": "^0.5" }`: each release carries the `<plugin>--v<version>` tags Claude Code resolves them against.
+For everyone working in one repository, run `claude plugin marketplace add victorkambi/security-guidance --scope project` once and commit the `.claude/settings.json` it writes. Claude Code delivers a new copy only when the plugin `version` changes, and background auto-update for third-party marketplaces is off until a user turns it on in `/plugin` → Marketplaces. Plugins that depend on these can declare ranges such as `{ "name": "web-security-guidance", "version": "^0.5" }`: each release has the `<plugin>--v<version>` tags Claude Code resolves them against.
 
 ### No installer: release zips
 

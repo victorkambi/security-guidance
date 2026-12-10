@@ -9,7 +9,7 @@ A release is a signed tag `vX.Y.Z` on `main`. Pushing it runs [`.github/workflow
 | Claude Code marketplace (`/plugin marketplace add victorkambi/security-guidance`) | `main`, or `#vX.Y.Z` when pinned | Users get a new copy only when the `version` in `plugin.json` changes. |
 | `npx skills add victorkambi/security-guidance[@vX.Y.Z]` | the repo at `main` or the tag; `skills.sh.json` lists the skill folders | Pinned installs move when users re-add at the new tag; unpinned ones follow `main` with `npx skills update`. |
 | GitHub release | the tag | Notes, two skill zips without `evals/`, `SHA256SUMS`. |
-| `<plugin>--v<version>` tags | created by the workflow | Claude Code resolves other plugins' dependency ranges against them. |
+| `<plugin>--v<version>` tags | pushed by you with the release tag (the workflow warns when they are missing; its token cannot create refs that contain workflow files) | Claude Code resolves other plugins' dependency ranges against them. |
 
 There is no npm package. Both installers read GitHub directly, and `get` fetches OWASP pages from GitHub at runtime anyway, so an npm copy would add a registry, a token and a second thing to keep in sync without changing what users get. Reconsider if the page text is ever bundled for offline use, or if a standalone `npx` CLI for people (not agents) becomes a goal.
 
@@ -25,11 +25,14 @@ The version lives in each `plugins/*/.claude-plugin/plugin.json` (both plugins r
 2. Preview the notes: `node scripts/release.mjs notes --version X.Y.Z`. Check the upstream table, removed ids and the commit list.
 3. Bump: `node scripts/release.mjs bump X.Y.Z`. It sets both `plugin.json` versions and writes the `CHANGELOG.md` entry. Review the diff, then `npm test`.
 4. Commit as `chore: release X.Y.Z`, signed, and merge it into `main`.
-5. Tag the release commit and push the tag on its own:
+5. Tag the release commit, push the tag on its own, then the per-plugin tags:
    ```sh
    git tag -s vX.Y.Z -m vX.Y.Z
    git push origin main
    git push origin vX.Y.Z
+   tags="$(node scripts/release.mjs plugin-tags)"
+   for t in $tags; do git tag "$t" vX.Y.Z^{}; done
+   git push origin $tags
    ```
 6. Watch the **Release** run. It refuses a tag that disagrees with the manifests or isn't on `main`, runs the tests at the tag, writes the notes to the job summary, then publishes. Re-run it from the Actions tab (input: the tag) to regenerate notes or assets; it updates the release in place.
 
