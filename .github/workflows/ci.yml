@@ -22,6 +22,9 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm test
+      - name: Commit subjects since the last release (AGENTS.md, "Commits")
+        if: matrix.node == 24
+        run: node scripts/commit-check.mjs
       - name: Smoke test CLIs
         run: |
           M=plugins/mobile-security-guidance/skills/mobile-security-guidance/scripts/sg.mjs

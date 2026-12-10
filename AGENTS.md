@@ -42,7 +42,7 @@ Smoke-test a CLI change from the skill folder, for example `node scripts/sg.mjs 
 - **Never invent OWASP or CWE ids** in playbooks or evals. Check them with `node scripts/sg.mjs get <ID>`.
 - **Keep the two skills parallel.** A change to one skill's structure, rules or CLI flags usually needs the same change in the other.
 - **Versions:** live only in each `plugins/*/.claude-plugin/plugin.json`, and both plugins share one version. Never add `version` to marketplace entries (Claude Code warns when both are set). Change it only with `node scripts/release.mjs bump`; the release process is in `docs/RELEASING.md`.
-- **Release notes come from commit subjects,** so keep them Conventional and specific. Mark breaking changes with `!` or a `BREAKING CHANGE:` footer.
+- **Release notes come from commit subjects:** follow the rules under "Commits". Mark breaking changes with `!` or a `BREAKING CHANGE:` footer.
 - **Consumers depend on** the skill folder layout, the `sg.mjs` commands and flags, `search --json`, and the report contract (`docs/CONSUMING.md`). Changing any of them is a breaking change: say so in the commit.
 - **Licensing:** code is Apache-2.0. OWASP text is CC BY-SA 4.0 and CWE is © MITRE. Keep `NOTICE.md` and `data/LICENSE.md` accurate when adding sources.
 
@@ -51,10 +51,26 @@ Smoke-test a CLI change from the skill folder, for example `node scripts/sg.mjs 
 `evals/<case>/` in each skill uses the `claude plugin eval` layout: `prompt.md`, `case.yaml`, `graders/NN-*.md`, plus `files/` and `place-files.sh` for input files, and `expected.json` with the domain, mode, expected findings (ids and `file:line`), the rubric criterion of each grader, and for negative cases what must not be reported. `evals/trigger-queries.json` holds should-trigger and should-not-trigger prompts for tuning the `description`.
 
 - When you change a skill's behaviour, add or update a case, including a negative case when the change is about not over-reporting.
-- `node scripts/evals.mjs validate` (part of `npm test`) checks every case; ids a finding expects must exist in the index and not be deprecated.
+- `node scripts/evals.mjs validate` (part of `npm test`) checks every case; ids a finding expects must exist in the index, not be deprecated, and keep the title pinned in the case's `id_titles`. A title change means upstream renumbered or retitled the id: fix the case, then run `node scripts/evals.mjs pin-titles`. Never run `pin-titles` just to make validation pass.
 - Rubric criteria come from a fixed list in `docs/EVALS.md`.
 - Running model evals means billed model runs, so ask before running them, locally or through the manual **Model evals** workflow. Never describe evals as run when they weren't, and never present a passing eval as proof that code is secure.
 
 ## Commits
 
-Use Conventional Commits with a scope, matching the history: `feat(web): ...`, `docs(mobile): ...`, `fix(cli): ...`, `ci: ...`, `test: ...`.
+Release notes and `CHANGELOG.md` print each commit subject word for word, so write subjects as release-note lines: precise, short, and in ASD-STE100 style (Simplified Technical English). `node scripts/commit-check.mjs` checks them in CI for every commit since the last release tag; enable the same check locally with `git config core.hooksPath .githooks`.
+
+- **Form:** `type(scope): subject`, Conventional Commits. Types: `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`, `ci`, `chore`, `revert`. Scopes in use: `web`, `mobile`, `cli`, `build`, `index`, `evals`, `release`, `plugins`, `skills`.
+- **Length:** 72 characters or fewer for the whole header, about 12 words or fewer for the subject.
+- **One action per commit.** If the subject needs "and", it is two commits.
+- **Imperative verb first, lowercase, no final period:** `add`, `fix`, `remove`, `pin`, `rename`. Not `added`, `adds`, `adding`.
+- **Active voice, specific nouns.** Name the id, file, command or standard: `fix(index): pin WSTG to e89dbd9`, not `fix: update stuff`.
+- **Simple words.** No `leverage`, `utilize`, `ensure`, `robust`, `seamless`, `comprehensive`, `enhance`, `various`, `via`, filler adverbs (`just`, `really`, `simply`), or claims you can't count (`significantly`). The script prints the plain word to use.
+- **Say what changed for a consumer,** not how you worked: `feat(cli): add --json to trace`, not `refactor things for the new flag`.
+- **Breaking changes:** add `!` after the type or scope, and a `BREAKING CHANGE:` footer that says what consumers must do.
+- Put the why in the body, wrapped at 72 characters. The body does not appear in the notes.
+
+| Not this | This |
+|---|---|
+| `docs: explain guidance vs. scanning, the report contract and CWE 5.0 pinning` | three commits: `docs: compare guidance with scanners`, `docs: add the report contract`, `docs: explain the CWE 5.0 pin` |
+| `feat(cli): Added robust support for deprecated CWEs.` | `feat(cli): show replacements for deprecated CWEs` |
+| `ci: improvements to releases` | `ci: publish skill zips on version tags` |

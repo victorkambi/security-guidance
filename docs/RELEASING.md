@@ -31,7 +31,7 @@ The version lives in each `plugins/*/.claude-plugin/plugin.json` (both plugins r
    git push origin main
    git push origin vX.Y.Z
    tags="$(node scripts/release.mjs plugin-tags)"
-   for t in $tags; do git tag "$t" vX.Y.Z^{}; done
+   for t in $tags; do git -c tag.gpgSign=false tag "$t" vX.Y.Z^{}; done   # lightweight even with tag.gpgSign=true
    git push origin $tags
    ```
 6. Watch the **Release** run. It refuses a tag that disagrees with the manifests or isn't on `main`, runs the tests at the tag, writes the notes to the job summary, then publishes. Re-run it from the Actions tab (input: the tag) to regenerate notes or assets; it updates the release in place.
@@ -45,7 +45,7 @@ The version lives in each `plugins/*/.claude-plugin/plugin.json` (both plugins r
 - **Repository changes:** Conventional Commits since the previous release grouped by type, with breaking changes (`!` or `BREAKING CHANGE:`) first. Release commits are skipped and weekly `chore(index): refresh from upstream` commits are counted, not listed.
 - **Install this version:** the pinned commands for both channels (GitHub release only).
 
-Commit subjects become the notes, so keep them in the Conventional Commits form AGENTS.md asks for.
+Commit subjects become the notes word for word, so their wording rules (short, one action, STE) live in AGENTS.md under "Commits" and CI checks them with `scripts/commit-check.mjs`. Fix a bad subject before the release: an unpushed commit with `git commit --amend` or `git rebase -i`; a pushed one by editing the GitHub release text after publishing (CHANGELOG.md keeps the original).
 
 ## Backfilling and first release
 
