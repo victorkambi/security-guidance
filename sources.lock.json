@@ -35,7 +35,7 @@
       "repo": "OWASP/wstg",
       "track": "branch",
       "ref": "master",
-      "commit": "ee2541e1fd574ed18cbdc429deb43ac4378fa336"
+      "commit": "e89dbd9da300a7acea1d3e6795bf59a0a09a0b29"
     },
     "cwe": {
       "track": "version",
