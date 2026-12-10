@@ -46,14 +46,14 @@ Commit subjects become the notes, so keep them in the Conventional Commits form 
 
 ## Backfilling and first release
 
-`CHANGELOG.md` was generated for 0.2.0 to 0.5.0 from history with `node scripts/release.mjs changelog --backfill`. To publish GitHub releases for versions that predate the workflow, tag the commit that set each version and push the tags **one at a time** (GitHub sends no push event when more than three tags are pushed together), or push them together and run the workflow by hand once per tag:
+`CHANGELOG.md` was generated for 0.2.0 to 0.5.0 from history with `node scripts/release.mjs changelog --backfill`. A tag push runs the workflows of the tagged commit, and commits before `release.yml` existed have none, so pushing a tag for an older version starts no run. To publish those, tag the commit that set the version, push the tag, then run **Release** by hand with the tag as input (`gh workflow run release.yml --ref main -f tag=vX.Y.Z`). The same applies when more than three tags are pushed at once, since GitHub then sends no push events. Versions with commits:
 
 | Version | Commit |
 |---|---|
 | 0.2.0 | `dc67510` |
 | 0.3.0 | `14050c3` |
 | 0.4.0 | `d287976` |
-| 0.5.0 | `11e39c1` |
+| 0.5.0 | `11e39c1` (tagged and published 2026-12-10) |
 
 The workflow takes its tooling from `main`, so older tags publish with today's notes format; it marks only the newest version as the latest release.
 
