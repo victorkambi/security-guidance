@@ -124,7 +124,7 @@ Upstream: ASVS v5.0.0_release (5cf9b03) · TCASVS v5.0.2 (9c05d7a) · WSTG maste
 | WSTG | `master` | The newest tag, v4.2, is from 2020. |
 | CWE | numbered catalog releases | Pinned by version and sha256; the build fails closed on a mismatch. 5.0 changed the XML schema (8.0), so new majors are adopted on purpose. |
 
-Versioning: an upstream release that renames or removes ids bumps the major version here, new upstream content the minor, index or wording fixes the patch.
+Versioning: the project stays on 0.x. A release that renames or removes ids (marked breaking in its notes) or adds upstream content bumps the minor version, index or wording fixes the patch. So `^0.6` (0.6.x) never brings a breaking change.
 
 ```sh
 node scripts/lock.mjs status              # pins vs. newest upstream (--markdown, --json, --strict)

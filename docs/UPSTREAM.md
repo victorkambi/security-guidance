@@ -65,7 +65,7 @@ Each row reports, per source:
 
 ## Known compatibility notes
 
-- WSTG `master` renumbered its tests after `e89dbd9` (December 2026): Reflected and Stored XSS left the INJT section for `WSTG-CLNT-01`, and the remaining `WSTG-INJT-*` ids shifted down, so `WSTG-INJT-04` became XML Injection. The weekly job committed that once (`8fc8658`); 0.6.0 pins WSTG back to `e89dbd9`. Adopting the new numbering means updating the evals, `references/fix.md`, `SKILL.md` and docs that cite INJT ids, and a major release.
+- WSTG `master` renumbered its tests after `e89dbd9` (December 2026): Reflected and Stored XSS left the INJT section for `WSTG-CLNT-01`, and the remaining `WSTG-INJT-*` ids shifted down, so `WSTG-INJT-04` became XML Injection. The weekly job committed that once (`8fc8658`); 0.6.0 pins WSTG back to `e89dbd9`. WSTG master is the unreleased v5 draft and another renumber is approved upstream (#1808), so the plan is: stay on `e89dbd9`, switch to tracking the `v5.0` tag when it exists (`lock.mjs set wstg v5.0`), and adopt the new numbering once, in a minor release with a `BREAKING CHANGE:` footer. `evals.mjs validate` lists every case whose ids moved.
 - MASTG `master` vs. MASWE v1.0.0: see above. `test/index.test.mjs` fails if tests stop resolving to weaknesses.
 - ASVS 5.0 publishes no CWE column. The links come from its `5.0/mappings` files keyed by pre-renumbering `v5.0.be` ids; a new ASVS release may drop or rename them.
 - CWE 5.0 (schema 8.0) moved common names ("SQL Injection") from titles to alternate terms with Role `Common-Name`, replaced Categories with Groupings, and deprecated CWE-613 (Insufficient Session Expiration) in favour of CWE-1462, CWE-1463 and CWE-1464. CWE 4.21 carries the same content in schema 7.4.

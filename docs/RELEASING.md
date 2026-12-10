@@ -15,7 +15,7 @@ There is no npm package. Both installers read GitHub directly, and `get` fetches
 
 ## Version rule
 
-From the README: an upstream release that renames or removes ids bumps the **major** version, new upstream content the **minor**, index or wording fixes the **patch**. The release notes flag removed ids as breaking, so check the "Index changes" section before choosing the number.
+From the README: the project stays on **0.x**. Renamed or removed ids (breaking) and new upstream content bump the **minor** version; index or wording fixes bump the **patch**. SemVer allows breaking changes in 0.x minors, and `^0.6` ranges in npm and Claude Code already stop at 0.7.0. The version number does not tell breaking from new content, so the notes must: they flag removed ids, and a breaking release needs a `BREAKING CHANGE:` footer in at least one commit.
 
 The version lives in each `plugins/*/.claude-plugin/plugin.json` (both plugins release together). The marketplace entries carry no version: Claude Code reads `plugin.json` first and warns when both are set.
 

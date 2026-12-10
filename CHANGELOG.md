@@ -1,6 +1,6 @@
 # Changelog
 
-Each release lists the upstream sources it was built from (OWASP MASTG, MASVS, MASWE, ASVS, TCASVS, WSTG and MITRE CWE), what that changed in the indexes, and the changes to this repository. Versioning: an upstream release that renames or removes ids bumps the major version, new upstream content the minor, index or wording fixes the patch. Generated from git history and the committed indexes by `node scripts/release.mjs`; see docs/RELEASING.md.
+Each release lists the upstream sources it was built from (OWASP MASTG, MASVS, MASWE, ASVS, TCASVS, WSTG and MITRE CWE), what that changed in the indexes, and the changes to this repository. Versioning: the project stays on 0.x. A release that renames or removes ids (marked breaking in its notes) or adds upstream content bumps the minor version, index or wording fixes the patch. Generated from git history and the committed indexes by `node scripts/release.mjs`; see docs/RELEASING.md.
 
 <!-- releases: newest first, written by scripts/release.mjs -->
 

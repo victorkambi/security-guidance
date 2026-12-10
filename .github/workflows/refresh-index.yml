@@ -80,7 +80,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           title="Upstream id changes need review"
-          body="$(printf '%s\n\n%s\n\n%s\n\n%s' 'This week'"'"'s upstream move removes or retitles indexed ids, so nothing was committed. Citations in playbooks, evals and users'"'"' reports may now point at different tests. Adopt it deliberately (docs/UPSTREAM.md) as a major release, or keep the current pin.' '### Pins the move would change' "$(grep -- '->' lock-changes.txt || true)" "$(cat index-diff.md)")"
+          body="$(printf '%s\n\n%s\n\n%s\n\n%s' 'This week'"'"'s upstream move removes or retitles indexed ids, so nothing was committed. Citations in playbooks, evals and users'"'"' reports may now point at different tests. Adopt it deliberately (docs/UPSTREAM.md) as a breaking minor release, or keep the current pin.' '### Pins the move would change' "$(grep -- '->' lock-changes.txt || true)" "$(cat index-diff.md)")"
           body="$body"$'\n\n'"Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           num="$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq ".[] | select(.title == \"$title\") | .number" | head -1)"
           if [ -n "$num" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$num" -f body="$body" > /dev/null

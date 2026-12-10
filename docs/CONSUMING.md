@@ -100,7 +100,7 @@ Ids follow the upstream formats: `MASVS-STORAGE-1`, `MASWE-0001`, `MASTG-TEST-02
 
 ## Versions and updates
 
-- **Version rule:** an upstream release that renames or removes ids bumps the major version, new upstream content the minor, index or wording fixes the patch. Pin a major version where your own prompts, evals or dashboards cite ids.
+- **Version rule:** the project stays on 0.x. A release that renames or removes ids (marked breaking in its notes) or adds upstream content bumps the minor version, index or wording fixes the patch. Pin a minor version (`@v0.6.x`, `^0.6`) where your own prompts, evals or dashboards cite ids, and read the notes before moving to the next minor.
 - **What changed:** every [release](https://github.com/victorkambi/security-guidance/releases) and [CHANGELOG.md](../CHANGELOG.md) entry lists the upstream set (MASTG, MASVS, MASWE, ASVS, TCASVS, WSTG, CWE), with compare links for every pin that moved, the ids added, removed, deprecated or retitled in each index, and the repository changes.
 - **What you have:** `node scripts/sg.mjs info` prints the upstream set of the installed copy; `info --check` compares it with upstream now.
 - **Between releases:** a weekly job moves the branch-tracked pins (MASTG, WSTG) and CWE point releases on `main`. Installs that follow `main` through the `skills` CLI pick those up with `npx skills update`; Claude Code marketplace installs and pinned installs get them with the next release.
