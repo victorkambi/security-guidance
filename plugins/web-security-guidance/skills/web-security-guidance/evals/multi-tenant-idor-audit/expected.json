@@ -26,5 +26,11 @@
     "03-references": "references",
     "04-remediation": "remediation",
     "05-regression-tests": "regression-tests"
+  },
+  "id_titles": {
+    "ASVS-8.4.1": "V8.4 Other Authorization Considerations",
+    "CWE-639": "Authorization Bypass Through User-Controlled Key",
+    "ASVS-8.2.2": "V8.2 General Authorization Design",
+    "CWE-862": "Missing Authorization"
   }
 }

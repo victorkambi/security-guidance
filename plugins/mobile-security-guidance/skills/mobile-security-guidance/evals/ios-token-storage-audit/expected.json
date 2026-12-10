@@ -26,5 +26,10 @@
     "03-remediation": "remediation",
     "04-location": "location",
     "05-upstream-links": "upstream-links"
+  },
+  "id_titles": {
+    "MASVS-STORAGE-1": "The app securely stores sensitive data.",
+    "MASWE-0001": "Sensitive Data Stored Unencrypted in Private Storage",
+    "MASTG-TEST-0300": "References to APIs for Storing Unencrypted Data in Private Storage"
   }
 }

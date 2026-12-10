@@ -25,5 +25,11 @@
     "02-identification-logging": "identification",
     "03-architecture": "architecture",
     "04-location": "location"
+  },
+  "id_titles": {
+    "MASVS-STORAGE-1": "The app securely stores sensitive data.",
+    "MASWE-0001": "Sensitive Data Stored Unencrypted in Private Storage",
+    "MASVS-STORAGE-2": "The app prevents leakage of sensitive data.",
+    "MASWE-0005": "Insertion of Sensitive Data into Logs"
   }
 }

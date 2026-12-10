@@ -35,5 +35,14 @@
     "03-current-cwe": "deprecated-apis",
     "04-remediation": "remediation",
     "05-location": "location"
+  },
+  "id_titles": {
+    "ASVS-7.2.4": "V7.2 Fundamental Session Management Security",
+    "CWE-384": "Session Fixation",
+    "WSTG-SESS-03": "Session Fixation",
+    "ASVS-7.4.1": "V7.4 Session Termination",
+    "CWE-1464": "Improper Session Invalidation",
+    "WSTG-SESS-06": "Logout Functionality",
+    "CWE-1463": "Insufficient Session Timeout Value"
   }
 }

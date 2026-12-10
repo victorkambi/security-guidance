@@ -17,5 +17,9 @@
     "02-references": "references",
     "03-remediation": "remediation",
     "04-regression-tests": "regression-tests"
+  },
+  "id_titles": {
+    "ASVS-8.3.1": "V8.3 Operation Level Authorization",
+    "CWE-862": "Missing Authorization"
   }
 }

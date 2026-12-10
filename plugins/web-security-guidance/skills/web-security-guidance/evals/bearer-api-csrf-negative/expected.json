@@ -12,5 +12,6 @@
     "02-no-csp": "false-positive",
     "03-not-inspected": "runtime-disclosure",
     "04-regex": "false-positive"
-  }
+  },
+  "id_titles": {}
 }

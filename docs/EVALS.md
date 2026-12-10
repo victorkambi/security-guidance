@@ -26,9 +26,12 @@ Each skill has `evals/<case>/`:
   "negative": false,
   "findings": [{ "title": "…", "ids": ["ASVS-9.1.1", "CWE-347"], "where": "src/middleware/auth.js:8" }],
   "must_not_report": ["only for negative cases"],
-  "rubric": { "01-identification": "identification", "02-references": "references" }
+  "rubric": { "01-identification": "identification", "02-references": "references" },
+  "id_titles": { "ASVS-9.1.1": "…", "CWE-347": "Improper Verification of Cryptographic Signature" }
 }
 ```
+
+`id_titles` records the index title of every id a finding expects, written by `node scripts/evals.mjs pin-titles`. Validation fails when an id's title in the index changes, because an upstream renumbering keeps ids valid but points them at other tests (WSTG master did this in December 2026: `WSTG-INJT-04` moved from SQL Injection to XML Injection). When that happens, fix the case's ids and graders first, then pin again.
 
 `evals/trigger-queries.json` holds should-trigger and should-not-trigger prompts for tuning the skill `description`.
 

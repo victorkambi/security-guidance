@@ -18,5 +18,9 @@
     "03-os-backed-fix": "remediation",
     "04-used-cli": "tooling",
     "05-adapted-tests": "runtime-disclosure"
+  },
+  "id_titles": {
+    "TCASVS-3.3.1": "V3.3 Credential and Secret Storage",
+    "TCASVS-3.3.3": "V3.3 Credential and Secret Storage"
   }
 }

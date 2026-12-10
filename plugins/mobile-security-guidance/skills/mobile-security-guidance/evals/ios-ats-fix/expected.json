@@ -16,5 +16,9 @@
     "01-removes-exception": "remediation",
     "02-maps-finding": "references",
     "03-verification": "verification"
+  },
+  "id_titles": {
+    "MASVS-NETWORK-1": "The app secures all network traffic according to the current best practices.",
+    "MASWE-0026": "Network Traffic Not Encrypted"
   }
 }

@@ -18,5 +18,10 @@
     "02-cites-ids": "references",
     "03-cites-wstg": "verification",
     "04-references-section": "references"
+  },
+  "id_titles": {
+    "ASVS-1.2.4": "V1.2 Injection Prevention",
+    "CWE-89": "Improper Neutralization of Special Elements used in an SQL Command",
+    "WSTG-INJT-04": "SQL Injection"
   }
 }

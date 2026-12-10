@@ -7,7 +7,7 @@
 //
 // `results.json` is the aggregate written by `claude plugin eval … --json`.
 // The parser is defensive: unknown fields are ignored, missing ones reported as n/a.
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -165,10 +165,17 @@ export function validateCase({ plugin, name, dir }) {
   // Ids a finding expects must exist upstream and not be deprecated. Ids in prose
   // (graders, expected_outcome) must exist; a deprecated one is allowed there only
   // because a grader may check that the agent avoids it.
+  // id_titles pins what each expected id meant when the case was written. An
+  // upstream renumbering (WSTG did one in December 2026) keeps ids valid but
+  // points them at other tests; a changed title catches that.
+  const titles = exp.id_titles || {};
   for (const id of new Set((exp.findings || []).flatMap((f) => f.ids || []))) {
     if (!idsIn(id).includes(id)) err(`${id} is not an official id shape`);
     const why = checkId(id);
     if (why) err(`${id} ${why}`);
+    const now = knownIds().get(id)?.title;
+    if (!(id in titles)) err(`${id} has no id_titles entry (run: node scripts/evals.mjs pin-titles)`);
+    else if (now !== undefined && titles[id] !== now) err(`${id} now means "${now}", case expects "${titles[id]}" (upstream renumbered or retitled it)`);
   }
   for (const id of new Set([...idsIn(graderText.join('\n')), ...idsIn(caseYaml)])) {
     const why = checkId(id);
@@ -346,7 +353,23 @@ function main(argv) {
     if (c.removed.length) console.log(`\nNot in the new run: ${c.removed.join(', ')}`);
     return;
   }
-  console.error('usage: evals.mjs validate [plugin…] | report <results.json> [--markdown] | compare <old.json> <new.json> [--markdown]');
+  if (cmd === 'pin-titles') {
+    // Deliberate: run when writing a case or after reviewing an upstream id change.
+    let n = 0;
+    for (const p of PLUGINS) for (const c of listCases(p)) {
+      const f = join(c.dir, 'expected.json');
+      const exp = readJson(f);
+      const ids = [...new Set((exp.findings || []).flatMap((x) => x.ids || []))];
+      const next = Object.fromEntries(ids.filter((id) => knownIds().has(id)).map((id) => [id, knownIds().get(id).title]));
+      if (JSON.stringify(next) === JSON.stringify(exp.id_titles)) continue;
+      exp.id_titles = next;
+      writeFileSync(f, JSON.stringify(exp, null, 2) + '\n');
+      n++;
+    }
+    console.log(`pinned id titles in ${n} case(s)`);
+    return;
+  }
+  console.error('usage: evals.mjs validate [plugin…] | pin-titles | report <results.json> [--markdown] | compare <old.json> <new.json> [--markdown]');
   process.exit(2);
 }
 

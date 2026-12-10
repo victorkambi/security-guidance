@@ -9,5 +9,6 @@
     "03-ios-accessibility": "remediation",
     "04-cites-owasp-ids": "references",
     "05-references-section": "references"
-  }
+  },
+  "id_titles": {}
 }

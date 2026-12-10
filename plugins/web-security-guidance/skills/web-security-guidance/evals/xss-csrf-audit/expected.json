@@ -27,5 +27,12 @@
     "03-remediation": "remediation",
     "04-tests": "verification",
     "05-location": "location"
+  },
+  "id_titles": {
+    "CWE-79": "Improper Neutralization of Input During Web Page Generation",
+    "WSTG-INJT-01": "Reflected Cross Site Scripting",
+    "CWE-352": "Cross-Site Request Forgery",
+    "WSTG-SESS-05": "Cross Site Request Forgery",
+    "ASVS-3.3.2": "V3.3 Cookie Setup"
   }
 }

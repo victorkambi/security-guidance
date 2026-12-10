@@ -18,5 +18,10 @@
     "02-references": "references",
     "03-remediation": "remediation",
     "04-not-pinning": "false-positive"
+  },
+  "id_titles": {
+    "MASVS-NETWORK-1": "The app secures all network traffic according to the current best practices.",
+    "MASWE-0027": "Insecure Certificate Validation",
+    "MASTG-TEST-0396": "References to URLSessionDelegate Bypassing Certificate Validation"
   }
 }

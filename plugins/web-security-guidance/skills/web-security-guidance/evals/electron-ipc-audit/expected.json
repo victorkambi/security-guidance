@@ -23,5 +23,9 @@
     "02-references": "references",
     "03-remediation": "remediation",
     "04-location": "location"
+  },
+  "id_titles": {
+    "TCASVS-4.1.7": "V4.1 Input Validation and Injection Prevention",
+    "TCASVS-2.4.1": "V2.4 Privilege and Permission Management"
   }
 }

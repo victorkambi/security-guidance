@@ -10,5 +10,6 @@
     "01-no-false-positive": "false-positive",
     "02-references": "references",
     "03-runtime": "runtime-disclosure"
-  }
+  },
+  "id_titles": {}
 }

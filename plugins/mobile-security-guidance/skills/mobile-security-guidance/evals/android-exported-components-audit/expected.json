@@ -27,5 +27,10 @@
     "04-location": "location",
     "05-remediation": "remediation",
     "06-cli": "tooling"
+  },
+  "id_titles": {
+    "MASVS-PLATFORM-1": "The app uses IPC mechanisms securely.",
+    "MASWE-0018": "Lack of Authentication or Authorization on App Components",
+    "MASWE-0029": "Insecure Deep Links"
   }
 }

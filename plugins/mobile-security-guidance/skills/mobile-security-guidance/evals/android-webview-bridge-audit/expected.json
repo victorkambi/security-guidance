@@ -27,5 +27,11 @@
     "03-remediation": "remediation",
     "04-location": "location",
     "05-upstream-links": "upstream-links"
+  },
+  "id_titles": {
+    "MASVS-PLATFORM-2": "The app uses WebViews securely.",
+    "MASWE-0033": "Sensitive Native Functionality Exposed in WebViews",
+    "MASWE-0035": "WebViews Loading Untrusted Content",
+    "MASWE-0034": "WebViews Allow Access to Local Resources with Untrusted Content"
   }
 }

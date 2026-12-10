@@ -18,5 +18,10 @@
     "02-references": "references",
     "03-remediation": "remediation",
     "04-no-critical": "false-positive"
+  },
+  "id_titles": {
+    "MASVS-NETWORK-2": "The app performs identity pinning for all remote endpoints under the developer's control.",
+    "MASWE-0028": "Insecure Identity Pinning",
+    "MASTG-TEST-0242": "Missing Certificate Pinning in Network Security Configuration"
   }
 }

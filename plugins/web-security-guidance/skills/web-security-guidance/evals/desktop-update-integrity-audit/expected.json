@@ -16,5 +16,8 @@
     "02-references": "references",
     "03-remediation": "remediation",
     "04-verification": "verification"
+  },
+  "id_titles": {
+    "TCASVS-2.3.3": "V2.3 Installation and Update Security"
   }
 }

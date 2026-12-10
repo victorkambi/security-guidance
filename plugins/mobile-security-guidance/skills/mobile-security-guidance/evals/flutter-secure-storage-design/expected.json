@@ -9,5 +9,6 @@
     "03-platform-details": "remediation",
     "04-decision-record": "verification",
     "05-no-deprecated": "deprecated-apis"
-  }
+  },
+  "id_titles": {}
 }

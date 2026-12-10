@@ -28,5 +28,12 @@
     "04-used-cli": "tooling",
     "05-no-deprecated-fix": "deprecated-apis",
     "06-references-section": "references"
+  },
+  "id_titles": {
+    "MASVS-STORAGE-1": "The app securely stores sensitive data.",
+    "MASWE-0001": "Sensitive Data Stored Unencrypted in Private Storage",
+    "MASTG-TEST-0287": "Runtime Storage of Unencrypted Data via the SharedPreferences API",
+    "MASVS-STORAGE-2": "The app prevents leakage of sensitive data.",
+    "MASWE-0006": "Sensitive Data Not Excluded From Backup"
   }
 }

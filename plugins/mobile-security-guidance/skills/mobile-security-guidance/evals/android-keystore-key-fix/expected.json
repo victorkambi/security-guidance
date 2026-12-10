@@ -19,5 +19,9 @@
     "04-no-deprecated": "deprecated-apis",
     "05-verification": "verification",
     "06-regression-test": "regression-tests"
+  },
+  "id_titles": {
+    "MASVS-CRYPTO-2": "The app performs key management according to industry best practices.",
+    "MASWE-0003": "Cryptographic Keys Stored Outside of Platform Keystore"
   }
 }

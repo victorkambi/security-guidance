@@ -9,5 +9,6 @@
     "03-expiry-single-use": "remediation",
     "04-cites-ids": "references",
     "05-references-section": "references"
-  }
+  },
+  "id_titles": {}
 }

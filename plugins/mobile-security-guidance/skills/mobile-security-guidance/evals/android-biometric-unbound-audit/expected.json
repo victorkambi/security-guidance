@@ -27,5 +27,11 @@
     "03-remediation": "remediation",
     "04-runtime": "runtime-disclosure",
     "05-severity": "false-positive"
+  },
+  "id_titles": {
+    "MASVS-AUTH-2": "The app performs local authentication securely according to the platform best practices.",
+    "MASWE-0020": "Local Authentication Can Be Bypassed",
+    "MASTG-TEST-0327": "References to APIs for Event-Bound Biometric Authentication",
+    "MASWE-0021": "Fallback to Non-biometric Credentials Allowed for Sensitive Transactions"
   }
 }

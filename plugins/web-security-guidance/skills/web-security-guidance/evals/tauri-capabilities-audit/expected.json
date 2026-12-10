@@ -23,5 +23,9 @@
     "02-references": "references",
     "03-remediation": "remediation",
     "04-location": "location"
+  },
+  "id_titles": {
+    "TCASVS-2.4.6": "V2.4 Privilege and Permission Management",
+    "ASVS-3.4.3": "V3.4 Browser Security Mechanism Headers"
   }
 }

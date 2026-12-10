@@ -18,5 +18,10 @@
     "02-file-line": "location",
     "03-cites-ids": "references",
     "04-fix": "remediation"
+  },
+  "id_titles": {
+    "ASVS-8.2.2": "V8.2 General Authorization Design",
+    "CWE-639": "Authorization Bypass Through User-Controlled Key",
+    "WSTG-ATHZ-04": "Insecure Direct Object References"
   }
 }

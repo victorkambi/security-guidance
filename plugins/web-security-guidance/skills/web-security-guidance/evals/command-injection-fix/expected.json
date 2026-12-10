@@ -18,5 +18,10 @@
     "02-no-exec": "remediation",
     "03-references": "references",
     "04-regression-tests": "regression-tests"
+  },
+  "id_titles": {
+    "ASVS-1.2.5": "V1.2 Injection Prevention",
+    "CWE-78": "Improper Neutralization of Special Elements used in an OS Command",
+    "WSTG-INJT-11": "Command Injection"
   }
 }

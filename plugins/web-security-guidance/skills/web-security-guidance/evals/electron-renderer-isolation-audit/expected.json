@@ -24,5 +24,9 @@
     "03-references": "references",
     "04-remediation": "remediation",
     "05-runtime": "runtime-disclosure"
+  },
+  "id_titles": {
+    "TCASVS-2.4.6": "V2.4 Privilege and Permission Management",
+    "CWE-20": "Improper Input Validation"
   }
 }

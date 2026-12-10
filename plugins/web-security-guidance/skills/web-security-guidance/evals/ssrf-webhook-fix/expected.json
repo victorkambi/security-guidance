@@ -19,5 +19,10 @@
     "03-references": "references",
     "04-regression-tests": "regression-tests",
     "05-verification": "verification"
+  },
+  "id_titles": {
+    "ASVS-1.3.6": "V1.3 Sanitization",
+    "CWE-918": "Server-Side Request Forgery",
+    "WSTG-INJT-18": "Server-Side Request Forgery"
   }
 }

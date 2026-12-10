@@ -29,6 +29,7 @@ test('validator rejects broken cases', () => {
     exp.findings[0].ids = ['CWE-99999', 'CWE-613'];
     exp.findings[0].where = `${exp.findings[0].where.split(':')[0]}:9999`;
     exp.rubric['99-ghost'] = 'vibes';
+    exp.id_titles['CWE-613'] = 'Some Other Weakness';
     writeFileSync(join(dir, 'expected.json'), JSON.stringify(exp));
     const { errors } = validateCase({ plugin: 'web-security-guidance', name: src.name, dir });
     const text = errors.join('\n');
@@ -37,6 +38,8 @@ test('validator rejects broken cases', () => {
     assert.match(text, /line 9999 past end/);
     assert.match(text, /criterion "vibes" not in vocabulary/);
     assert.match(text, /99-ghost has no grader file/);
+    assert.match(text, /CWE-613 now means ".+", case expects "Some Other Weakness"/);
+    assert.match(text, /CWE-99999 has no id_titles entry/);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
