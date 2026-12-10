@@ -4,6 +4,62 @@ Each release lists the upstream sources it was built from (OWASP MASTG, MASVS, M
 
 <!-- releases: newest first, written by scripts/release.mjs -->
 
+## 0.6.0 (2026-12-10)
+
+Changes since 0.5.0 (`v0.5.0`).
+
+### Upstream sources
+
+1 of 7 pins changed.
+
+| Plugin | Source | Previous | This release | Change |
+|---|---|---|---|---|
+| mobile | MASTG | master@6ebc1aa | master@57813a2 | **moved** · [compare](https://github.com/OWASP/mastg/compare/6ebc1aa2b280bffbf5832e0849f079ce44146b6e...57813a2a01b61f75633a5adc57f1c970b442dc0b) |
+| mobile | MASVS | v2.1.0 (8e133d0) | v2.1.0 (8e133d0) | unchanged |
+| mobile | MASWE | v1.0.0 (308b82b) | v1.0.0 (308b82b) | unchanged |
+| web | ASVS | v5.0.0_release (5cf9b03) | v5.0.0_release (5cf9b03) | unchanged |
+| web | TCASVS | v5.0.2 (9c05d7a) | v5.0.2 (9c05d7a) | unchanged |
+| web | WSTG | master@e89dbd9 | master@e89dbd9 | unchanged |
+| web | CWE | CWE 5.0 | CWE 5.0 | unchanged |
+
+### Index changes
+
+#### mobile-security-guidance
+
+Entries: masvs-control 24 · weakness 78 · test 202 · best-practice 75 · knowledge 142 · demo 159 · technique 169 · tool 137 · app 29 · test-v1 92
+
+No id changes.
+
+#### web-security-guidance
+
+Entries: asvs-chapter 17 · asvs-requirement 345 · tcasvs-chapter 6 · tcasvs-requirement 132 · cwe 984 · wstg-test 136
+
+No id changes.
+
+### Repository changes
+
+**Features**
+- **release:** generate release notes with the upstream diff, and a changelog (b8b5501)
+- point the skills CLI at both skill folders with skills.sh.json (2c199b5)
+
+**Fixes**
+- **index:** pin WSTG back to e89dbd9, before upstream renumbered its tests (4aaa0a7)
+- **plugins:** keep the version only in plugin.json (e183ba0)
+
+**Refactoring**
+- **build:** make index-diff importable without running its CLI (2069b2a)
+
+**Documentation**
+- explain that releases for tags older than release.yml need a manual run (f5e7773)
+- add a consumer guide for agents and integrators, and the release process (fda0e7e)
+
+**CI**
+- **release:** check plugin tags instead of creating them (e63ce26)
+- stop the weekly refresh from committing id renames or removals (7c8313a)
+- publish a GitHub release with notes, skill zips and plugin tags on version tags (1f79dad)
+
+Plus 1 automated weekly index refresh.
+
 ## 0.5.0 (2026-12-06)
 
 Changes since 0.4.0 (`d287976`).
