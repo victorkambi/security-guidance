@@ -25,14 +25,14 @@ The version lives in each `plugins/*/.claude-plugin/plugin.json` (both plugins r
 2. Preview the notes: `node scripts/release.mjs notes --version X.Y.Z`. Check the upstream table, removed ids and the commit list.
 3. Bump: `node scripts/release.mjs bump X.Y.Z`. It sets both `plugin.json` versions and writes the `CHANGELOG.md` entry. Review the diff, then `npm test`.
 4. Commit as `chore: release X.Y.Z`, signed, and merge it into `main`.
-5. Tag the release commit, push the tag on its own, then the per-plugin tags:
+5. Tag the release commit. Push the per-plugin tags first, so the release run finds them, then the release tag on its own:
    ```sh
-   git tag -s vX.Y.Z -m vX.Y.Z
    git push origin main
-   git push origin vX.Y.Z
+   git tag -s vX.Y.Z -m vX.Y.Z
    tags="$(node scripts/release.mjs plugin-tags)"
    for t in $tags; do git -c tag.gpgSign=false tag "$t" vX.Y.Z^{}; done   # lightweight even with tag.gpgSign=true
    git push origin $tags
+   git push origin vX.Y.Z
    ```
 6. Watch the **Release** run. It refuses a tag that disagrees with the manifests or isn't on `main`, runs the tests at the tag, writes the notes to the job summary, then publishes. Re-run it from the Actions tab (input: the tag) to regenerate notes or assets; it updates the release in place.
 
@@ -57,6 +57,7 @@ Commit subjects become the notes word for word, so their wording rules (short, o
 | 0.3.0 | `14050c3` |
 | 0.4.0 | `d287976` |
 | 0.5.0 | `11e39c1` (tagged and published 2026-12-10) |
+| 0.6.0 | `4509753` (tagged and published 2026-12-10) |
 
 The workflow takes its tooling from `main`, so older tags publish with today's notes format; it marks only the newest version as the latest release.
 
