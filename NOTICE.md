@@ -29,4 +29,6 @@ The CWE entries in the web index and `cwe.json` (CWE 5.0, pinned with its sha256
 
 The ASVS-to-CWE links come from the ASVS project's own published mapping (`5.0/mappings/v5.0.be_cwe_mapping.json`). The chapter-level ASVS-to-WSTG map in `scripts/build-index.mjs`, the severity and classification calls in the playbooks, and the eval cases are this project's own work, not OWASP or MITRE guidance. When a playbook or report maps a finding to an id that no upstream mapping links, it says the mapping is inferred.
 
+`tools/avoid-ai-writing/` holds the avoid-ai-writing detector by Conor Bronsdon (https://github.com/conorbronsdon/avoid-ai-writing), MIT License, copied unchanged with its `LICENSE`. It is a development tool for checking commit subjects and is not part of the skills.
+
 This project is not affiliated with or endorsed by OWASP or MITRE.

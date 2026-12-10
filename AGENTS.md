@@ -64,7 +64,7 @@ Release notes and `CHANGELOG.md` print each commit subject word for word, so wri
 - **One action per commit.** If the subject needs "and", it is two commits.
 - **Imperative verb first, lowercase, no final period:** `add`, `fix`, `remove`, `pin`, `rename`. Not `added`, `adds`, `adding`.
 - **Active voice, specific nouns.** Name the id, file, command or standard: `fix(index): pin WSTG to e89dbd9`, not `fix: update stuff`.
-- **Simple words.** No `leverage`, `utilize`, `ensure`, `robust`, `seamless`, `comprehensive`, `enhance`, `various`, `via`, filler adverbs (`just`, `really`, `simply`), or claims you can't count (`significantly`). The script prints the plain word to use.
+- **Simple words.** No `leverage`, `utilize`, `ensure`, `robust`, `seamless`, `comprehensive`, `enhance`, `various`, `via`, filler adverbs (`just`, `really`, `simply`), or claims you can't count (`significantly`). The script prints the plain word to use. The check also runs the vendored avoid-ai-writing detector (`tools/avoid-ai-writing/`) over the subjects together; treat its warnings as edits to make before the release.
 - **Say what changed for a consumer,** not how you worked: `feat(cli): add --json to trace`, not `refactor things for the new flag`.
 - **Breaking changes:** add `!` after the type or scope, and a `BREAKING CHANGE:` footer that says what consumers must do.
 - Put the why in the body, wrapped at 72 characters. The body does not appear in the notes.

@@ -9,11 +9,16 @@
 //   node scripts/commit-check.mjs --file <path>   one message (commit-msg hook)
 //   --strict                                      warnings fail too
 //
+// The subjects together also go through the avoid-ai-writing detector
+// (tools/avoid-ai-writing, MIT, no model, no network); its findings are warnings.
+//
 // Rules and examples: AGENTS.md, "Commits".
 
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { existsSync } from 'node:fs';
 
 export const TYPES = ['feat', 'fix', 'perf', 'refactor', 'docs', 'test', 'build', 'ci', 'chore', 'revert'];
 export const MAX_HEADER = 72;
@@ -56,8 +61,18 @@ export function checkMessage(message) {
   if (/;|\band also\b|\bas well as\b|\band (add|remove|fix|update|make|keep|move|show|use|drop|report|open|set|document|explain)\b/.test(subject)) out.warnings.push('more than one action; one commit per change keeps the notes precise');
   if (/\b(is|are|was|were|be|been|being)\s+\w+ed\b/i.test(subject)) out.warnings.push('passive voice; say who or what does the action');
   const lower = ` ${subject.toLowerCase().replace(/[^a-z0-9' -]/g, ' ')} `;
-  for (const [w, instead] of Object.entries(AVOID)) if (lower.includes(` ${w} `)) out.warnings.push(`"${w}": use ${instead}`);
+  for (const [w, instead] of Object.entries(AVOID)) if (lower.includes(` ${w} `)) out.warnings.push(`"${w}" → ${instead}`);
   return out;
+}
+
+/** avoid-ai-writing findings for a list of subjects, or [] when the detector is absent. */
+export function detectorIssues(subjects) {
+  const engine = fileURLToPath(new URL('../tools/avoid-ai-writing/patterns.js', import.meta.url));
+  if (!existsSync(engine) || !subjects.length) return [];
+  const AIDetector = createRequire(import.meta.url)(engine);
+  const text = subjects.map((s) => `${s.charAt(0).toUpperCase()}${s.slice(1)}.`).join('\n');
+  const r = AIDetector.analyzeText(text, { contextMode: 'technical', sourceMode: 'plain', destination: null });
+  return (r.issues || []).map((i) => `${i.type}: ${i.text}${i.suggestion ? ` (${i.suggestion})` : ''}`);
 }
 
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -98,6 +113,13 @@ if (isMain) {
     for (const w of r.warnings) console.log(`  warning: ${w}`);
     errors += r.errors.length;
     warnings += r.warnings.length;
+  }
+  const subjects = items.map((it) => HEADER.exec(checkMessage(it.message).header)?.[4]).filter(Boolean);
+  const found = detectorIssues(subjects);
+  if (found.length) {
+    console.log('\navoid-ai-writing on the subjects (as release-note lines):');
+    for (const f of found) console.log(`  warning: ${f}`);
+    warnings += found.length;
   }
   console.log(`\n${errors} error(s), ${warnings} warning(s)`);
   process.exit(errors || (strict && warnings) ? 1 : 0);
