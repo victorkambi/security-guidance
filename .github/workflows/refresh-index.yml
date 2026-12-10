@@ -5,6 +5,10 @@ name: Refresh indexes
 # fetches them with checksum verification, rebuilds both indexes, runs the
 # tests and commits when anything changed.
 #
+# A move that removes or retitles indexed ids (an upstream renumbering, as WSTG
+# master did in December 2026) is not committed either: the job opens an issue
+# with the id diff so a maintainer adopts it as a deliberate, versioned change.
+#
 # Release tags (MASVS, MASWE, ASVS, TCASVS) and new CWE major versions never
 # move here: they can rename ids or change the format. When one is available,
 # or when the run fails, the job opens (or updates) a GitHub issue. The job
@@ -42,8 +46,11 @@ jobs:
       - name: Build indexes
         run: node scripts/build-index.mjs --src sources
       - name: Index changes
+        id: diff
         run: |
           { echo '## Index changes'; node scripts/index-diff.mjs --markdown; } >> "$GITHUB_STEP_SUMMARY"
+          node scripts/index-diff.mjs --markdown > index-diff.md
+          if node scripts/index-diff.mjs --breaking > /dev/null; then echo "breaking=false" >> "$GITHUB_OUTPUT"; else echo "breaking=true" >> "$GITHUB_OUTPUT"; fi
       - name: Test (includes upstream path checks against ./sources)
         run: npm test
       - name: Keep the report
@@ -56,6 +63,7 @@ jobs:
             lock-changes.txt
           if-no-files-found: ignore
       - name: Commit if changed
+        if: steps.diff.outputs.breaking != 'true'
         run: |
           if git diff --quiet -- plugins sources.lock.json; then
             echo "Indexes unchanged."
@@ -66,6 +74,17 @@ jobs:
           git add plugins sources.lock.json
           git commit -m "chore(index): refresh from upstream" -m "$(grep -- '->' lock-changes.txt || echo 'Index metadata changed at the same pins.')"
           git push
+      - name: Open an issue when the move would rename or remove ids
+        if: success() && steps.diff.outputs.breaking == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Upstream id changes need review"
+          body="$(printf '%s\n\n%s\n\n%s\n\n%s' 'This week'"'"'s upstream move removes or retitles indexed ids, so nothing was committed. Citations in playbooks, evals and users'"'"' reports may now point at different tests. Adopt it deliberately (docs/UPSTREAM.md) as a major release, or keep the current pin.' '### Pins the move would change' "$(grep -- '->' lock-changes.txt || true)" "$(cat index-diff.md)")"
+          body="$body"$'\n\n'"Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          num="$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq ".[] | select(.title == \"$title\") | .number" | head -1)"
+          if [ -n "$num" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$num" -f body="$body" > /dev/null
+          else gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -f body="$body" > /dev/null; fi
       - name: Open an issue for releases that need deliberate adoption
         if: success()
         env:

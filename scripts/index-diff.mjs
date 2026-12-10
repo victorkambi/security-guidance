@@ -6,8 +6,10 @@
 //
 //   node scripts/index-diff.mjs [--against <git-ref>] [--markdown]   working tree vs. ref (default HEAD)
 //   node scripts/index-diff.mjs <old.json> <new.json>                two index files
+//   --breaking   exit 3 when an id was removed or retitled (an upstream renumbering
+//                looks like a run of retitles), so the weekly refresh stops for review
 //
-// Exit status 0 always; read the "removed" lines.
+// Exit status 0 otherwise; read the "removed" lines.
 
 import { readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -21,6 +23,8 @@ const flag = (n) => {
 };
 const against = flag('against') ?? 'HEAD';
 const md = !!flag('markdown');
+const breakingFlag = !!flag('breaking');
+let breaking = 0;
 const LINKS = ['cwe', 'asvs', 'wstg', 'maswe', 'masvs_v2', 'tests', 'best', 'demos', 'replaced_by'];
 
 const fromGit = (file) => {
@@ -64,6 +68,7 @@ function print(name, d) {
   const list = (label, xs, n = 15) => xs.length && console.log(`${md ? `- **${label}** (${xs.length})` : `  ${label} (${xs.length})`}:${xs.slice(0, n).map((x) => `\n${md ? '  - ' : '    '}${x}`).join('')}${xs.length > n ? `\n${md ? '  - ' : '    '}… ${xs.length - n} more` : ''}`);
   console.log(md ? `\n### ${name}` : `${name}:`);
   if (d.sources.length) console.log(`${md ? '- ' : '  '}sources: ${d.sources.join(', ')}`);
+  breaking += d.removed.length + d.retitled.length;
   list('REMOVED ids (breaking for anyone citing them)', d.removed);
   list('newly deprecated', d.deprecated);
   list('added', d.added);
@@ -79,4 +84,8 @@ if (isMain && argv.length === 2) {
     if (!existsSync(file)) continue;
     print(`${profile} (${against} -> working tree)`, diffIndexes(fromGit(file), JSON.parse(readFileSync(file, 'utf8'))));
   }
+}
+if (isMain && breakingFlag && breaking) {
+  console.error(`${breaking} id(s) removed or retitled: review before adopting (docs/UPSTREAM.md).`);
+  process.exit(3);
 }
