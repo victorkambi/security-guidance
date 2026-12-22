@@ -38,7 +38,11 @@ jobs:
         with:
           node-version: 24
       - name: Move branch- and version-tracked pins
-        run: node scripts/lock.mjs update --track branch,version | tee lock-changes.txt
+        run: |
+          node scripts/lock.mjs update --track branch,version | tee lock-changes.txt
+          # Moved pins come first, up to a blank line. The lists after it (releases
+          # to review, held sources) did not move.
+          sed '/^$/q' lock-changes.txt | grep -- ' -> ' > moved-pins.txt || true
       - name: Upstream report
         run: |
           node scripts/lock.mjs status --json > upstream-status.json
@@ -74,7 +78,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add plugins sources.lock.json
-          git commit -m "chore(index): refresh from upstream" -m "$(grep -- '->' lock-changes.txt || echo 'Index metadata changed at the same pins.')"
+          git commit -m "chore(index): refresh from upstream" -m "$(if [ -s moved-pins.txt ]; then cat moved-pins.txt; else echo 'Index metadata changed at the same pins.'; fi)"
           git push
       - name: Open an issue when the move would rename or remove ids
         if: success() && steps.diff.outputs.breaking == 'true'
@@ -82,7 +86,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           title="Upstream id changes need review"
-          body="$(printf '%s\n\n%s\n\n%s\n\n%s' 'This week'"'"'s upstream move removes or retitles indexed ids, so nothing was committed. Citations in playbooks, evals and users'"'"' reports may now point at different tests. Adopt it deliberately (docs/UPSTREAM.md) as a breaking minor release, or keep the current pin.' '### Pins the move would change' "$(grep -- '->' lock-changes.txt || true)" "$(cat index-diff.md)")"
+          body="$(printf '%s\n\n%s\n\n%s\n\n%s' 'This week'"'"'s upstream move removes or retitles indexed ids, so nothing was committed. Citations in playbooks, evals and users'"'"' reports may now point at different tests. Adopt it deliberately (docs/UPSTREAM.md) as a breaking minor release, or keep the current pin.' '### Pins the move would change' "$(cat moved-pins.txt)" "$(cat index-diff.md)")"
           body="$body"$'\n\n'"Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           num="$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq ".[] | select(.title == \"$title\") | .number" | head -1)"
           if [ -n "$num" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$num" -f body="$body" > /dev/null

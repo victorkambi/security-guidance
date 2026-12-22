@@ -114,6 +114,8 @@ test('lock.mjs: a held source stays put until upstream tags the release', () => 
     assert.deepEqual(wstg(), { ...pin, hold: 'v5.0' });
 
     git('tag', 'v5.0');
+    // The refresh workflow reads the moved pins from the lines before the first blank one.
+    assert.equal(run('update', 'wstg', '--track', 'branch,version').split('\n\n')[0], 'No pins moved.', 'a release to review is not in the moved block');
     assert.match(run('update', 'wstg', '--track', 'branch,version'), /No pins moved[\s\S]*not applied[\s\S]*wstg .* -> v5\.0/, 'the weekly job reports the release');
     assert.equal(wstg().commit, pinned);
     run('update', 'wstg');
