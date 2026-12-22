@@ -4,6 +4,60 @@ Each release lists the upstream sources it was built from (OWASP MASTG, MASVS, M
 
 <!-- releases: newest first, written by scripts/release.mjs -->
 
+## 0.6.1 (2026-12-22)
+
+Changes since 0.6.0 (`v0.6.0`).
+
+### Upstream sources
+
+No upstream pins changed.
+
+| Plugin | Source | Previous | This release | Change |
+|---|---|---|---|---|
+| mobile | MASTG | master@57813a2 | master@57813a2 | unchanged |
+| mobile | MASVS | v2.1.0 (8e133d0) | v2.1.0 (8e133d0) | unchanged |
+| mobile | MASWE | v1.0.0 (308b82b) | v1.0.0 (308b82b) | unchanged |
+| web | ASVS | v5.0.0_release (5cf9b03) | v5.0.0_release (5cf9b03) | unchanged |
+| web | TCASVS | v5.0.2 (9c05d7a) | v5.0.2 (9c05d7a) | unchanged |
+| web | WSTG | master@e89dbd9 | master@e89dbd9 | unchanged |
+| web | CWE | CWE 5.0 | CWE 5.0 | unchanged |
+
+### Index changes
+
+#### mobile-security-guidance
+
+Entries: masvs-control 24 · weakness 78 · test 202 · best-practice 75 · knowledge 142 · demo 159 · technique 169 · tool 137 · app 29 · test-v1 92
+
+No id changes.
+
+#### web-security-guidance
+
+Entries: asvs-chapter 17 · asvs-requirement 345 · tcasvs-chapter 6 · tcasvs-requirement 132 · cwe 984 · wstg-test 136
+
+No id changes.
+
+### Repository changes
+
+**Fixes**
+- **skills:** limit the full report section list to audits (126f298)
+- **skills:** give each audit table row one finding class (af29b4c)
+- **web:** cite CWE and WSTG ids only where they exist (cd724c7)
+- **skills:** route macOS ids to web and Apple APIs to mobile (a1fc996)
+
+**Documentation**
+- tell agents to edit report.md in shared (4ab11b9)
+- **web:** name the Tauri v2 setting for remote IPC access (446b22f)
+- **web:** correct the index size to 1,600 entries (799f23a)
+- push plugin tags before the release tag (2be4522)
+- keep versions on 0.x and bump the minor for breaking changes (9e26ba7)
+
+**Tests and evals**
+- **evals:** pin expected id titles to catch renumbering (f5ffe1b)
+
+**CI**
+- run the avoid-ai-writing detector on commit subjects (7a698f8)
+- check commit subjects against the STE rules (ada7c3d)
+
 ## 0.6.0 (2026-12-10)
 
 Changes since 0.5.0 (`v0.5.0`).
