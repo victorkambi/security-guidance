@@ -1,6 +1,6 @@
 # Report contract: classification, evidence and limits
 
-Every audit, fix and design-review output from this skill follows this contract. The platform playbooks (`references/audit.md`, `references/fix.md`) say what to look for. This file says how to report it so a reader can tell a proven vulnerability from a checklist gap.
+Every audit, fix and design-review output from this skill follows the classification, evidence and reference rules below. The full list under "Report sections" is for audits; fixes and design reviews use the template in their own playbook, plus assumptions, what was not inspected, and the OWASP references. The platform playbooks (`references/audit.md`, `references/fix.md`) say what to look for. This file says how to report it so a reader can tell a proven vulnerability from a checklist gap.
 
 ## What this skill is, and isn't
 
