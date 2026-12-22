@@ -7,7 +7,7 @@ compatibility: "Requires Node.js 18+ and HTTPS access to raw.githubusercontent.c
 
 # Web and desktop security guidance (ASVS + TCASVS + CWE + WSTG, loaded on demand)
 
-This skill is a router. The corpus (about 1,400 entries) never sits in context: a small index is searched locally. ASVS, TCASVS and WSTG pages are fetched from the OWASP GitHub repos at the revisions pinned for this release, and CWE details come from MITRE's catalog.
+This skill is a router. The corpus (about 1,600 entries) never sits in context: a small index is searched locally. ASVS, TCASVS and WSTG pages are fetched from the OWASP GitHub repos at the revisions pinned for this release, and CWE details come from MITRE's catalog.
 
 Paths below are relative to this skill's directory (the folder holding this `SKILL.md`): run commands from there, or prefix that folder's path. Needs Node 18+ and network access to `raw.githubusercontent.com`.
 
