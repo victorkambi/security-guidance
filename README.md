@@ -63,7 +63,7 @@ SKILL.md (router, ~60 lines, the only part always loaded)
 - The indexes hold metadata only, built from the YAML front matter and tables the upstream repos already have. The agent never reads them directly.
 - Every upstream source is pinned in [`sources.lock.json`](sources.lock.json): a release tag where OWASP tags releases, a commit where it doesn't. `get` fetches pages at those exact commits (cached 24 h), so a given version of these plugins always returns the same text. `get --live` reads the newest upstream text instead.
 - `get` also tidies each page for an agent: MkDocs notes and tabs become plain Markdown, images and HTML comments go, and links to other indexed pages become ids. `--raw` skips that.
-- A weekly GitHub Action moves the branch-tracked pins (WSTG, MASTG for now) and CWE releases within the pinned major version, rebuilds both indexes and commits when they change, unless the move removes or retitles ids (an upstream renumbering): then it opens an issue instead. Tag-tracked pins (MASVS, MASWE, ASVS, TCASVS) and new CWE major versions move only on purpose: the Action opens an issue when one is available, with the freshness report and the id diff. See [Upstream versions](#upstream-versions).
+- A weekly GitHub Action moves the MASTG pin (on `master` for now) and CWE releases within the pinned major version, rebuilds both indexes and commits when they change, unless the move removes or retitles ids (an upstream renumbering): then it opens an issue instead. WSTG is held until its v5.0 release. Tag-tracked pins (MASVS, MASWE, ASVS, TCASVS) and new CWE major versions move only on purpose: the Action opens an issue when one is available, with the freshness report and the id diff. See [Upstream versions](#upstream-versions).
 - The CWE catalog is verified against the sha256 in the lock file before it is parsed; a missing or wrong checksum stops the build.
 
 A typical lookup costs 2 to 5k tokens instead of the whole corpus.
@@ -121,7 +121,7 @@ Upstream: ASVS v5.0.0_release (5cf9b03) · TCASVS v5.0.2 (9c05d7a) · WSTG maste
 |---|---|---|
 | MASVS, MASWE, ASVS, TCASVS | release tags | Stable, tagged releases. |
 | MASTG | `master` for now | MASWE v1.0.0 renumbered its ids. MASTG v2.0.0 predates that and points at the old numbers, so it can't be paired with MASWE v1.0.0. Switch to the next MASTG tag once it exists: `node scripts/lock.mjs set mastg <tag>`. |
-| WSTG | `master` | The newest tag, v4.2, is from 2020. |
+| WSTG | `master`, held at `e89dbd9` | The newest tag, v4.2, is from 2020. `master` is now the v5 draft, which renumbers tests, so the pin waits for the v5.0 release. |
 | CWE | numbered catalog releases | Pinned by version and sha256; the build fails closed on a mismatch. 5.0 changed the XML schema (8.0), so new majors are adopted on purpose. |
 
 Versioning: the project stays on 0.x. A release that renames or removes ids (marked breaking in its notes) or adds upstream content bumps the minor version, index or wording fixes the patch. So `^0.6` (0.6.x) never brings a breaking change.

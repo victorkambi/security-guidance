@@ -8,10 +8,12 @@ Both plugin indexes are built from upstream sources pinned in [`sources.lock.jso
 |---|---|---|---|
 | MASVS, MASWE, ASVS, TCASVS | release tags | tag + commit | **deliberately** (a release of this repo) |
 | MASTG | `master` for now | commit | weekly |
-| WSTG | `master` | commit | weekly |
+| WSTG | `master`, **held** at `e89dbd9` until the `v5.0` release | commit | **deliberately**, when the tag exists |
 | CWE | numbered catalog releases | version + URL + **sha256** | weekly within the pinned major version; a new major version (new XML schema) **deliberately** |
 
-MASTG stays on `master` until a MASTG release tag uses the MASWE v1.0.0 ids (MASWE renumbered its ids; MASTG v2.0.0 still uses the old ones). WSTG's newest tag is from 2020.
+MASTG stays on `master` until a MASTG release tag uses the MASWE v1.0.0 ids (MASWE renumbered its ids; MASTG v2.0.0 still uses the old ones). WSTG's newest tag is from 2020, and `master` is the unreleased v5 draft, which renumbers tests: see the compatibility notes.
+
+`"hold": "v5.0"` in the lock keeps a branch-tracked source at its commit. `update` skips it, weekly or by name, until upstream publishes that release tag or a newer one. The source is then reported as a release to adopt deliberately, and `update <key>` or `set <key> <tag>` moves it and ends the hold. Set a hold with `node scripts/lock.mjs hold <key> <tag>`.
 
 ## Integrity
 
@@ -37,7 +39,7 @@ Each row reports, per source:
 | Field | Values |
 |---|---|
 | state | `current` (pin is the newest upstream revision), `behind` (a newer one exists), `unavailable` (the check failed; the error is shown) |
-| adoption | `weekly` (the refresh workflow will move it) or `deliberate` (a maintainer must, see below) |
+| adoption | `weekly` (the refresh workflow will move it), `deliberate` (a maintainer must, see below) or `held` (it waits for the release named in the lock) |
 | index | `in-sync` (the committed index was built at the pin), `stale`, `missing` |
 | integrity | CWE only: `verified` (sha256 pinned) or `unverified` |
 
@@ -47,7 +49,7 @@ Each row reports, per source:
 
 `.github/workflows/refresh-index.yml` runs every Monday:
 
-1. moves the weekly pins (`lock.mjs update --track branch,version`); new release tags and CWE major versions are listed, not applied;
+1. moves the weekly pins (`lock.mjs update --track branch,version`); new release tags, CWE major versions and held sources are listed, not applied;
 2. writes the upstream report to the job summary and keeps it as the `upstream-status` artifact;
 3. fetches with checksum verification, rebuilds, writes `index-diff` (ids added, removed, deprecated, retitled; mapping links gained or lost) to the summary, and runs `npm test`, which includes path checks against the checkouts;
 4. commits `sources.lock.json` and the indexes if they changed, unless `index-diff --breaking` finds removed or retitled ids: then nothing is committed and it opens or updates the issue **"Upstream id changes need review"** with the id diff;
@@ -65,7 +67,7 @@ Each row reports, per source:
 
 ## Known compatibility notes
 
-- WSTG `master` renumbered its tests after `e89dbd9` (December 2026): Reflected and Stored XSS left the INJT section for `WSTG-CLNT-01`, and the remaining `WSTG-INJT-*` ids shifted down, so `WSTG-INJT-04` became XML Injection. The weekly job committed that once (`8fc8658`); 0.6.0 pins WSTG back to `e89dbd9`. WSTG master is the unreleased v5 draft and another renumber is approved upstream (#1808), so the plan is: stay on `e89dbd9`, switch to tracking the `v5.0` tag when it exists (`lock.mjs set wstg v5.0`), and adopt the new numbering once, in a minor release with a `BREAKING CHANGE:` footer. `evals.mjs validate` lists every case whose ids moved.
+- WSTG `master` renumbered its tests after `e89dbd9` (December 2026): Reflected and Stored XSS left the INJT section for `WSTG-CLNT-01`, and the remaining `WSTG-INJT-*` ids shifted down, so `WSTG-INJT-04` became XML Injection. The weekly job committed that once (`8fc8658`); 0.6.0 pins WSTG back to `e89dbd9`. WSTG master is the unreleased v5 draft and another renumber is approved upstream (#1808), so the plan is: stay on `e89dbd9` (the lock holds it there), switch to tracking the `v5.0` tag when it exists (`lock.mjs set wstg v5.0`), and adopt the new numbering once, in a minor release with a `BREAKING CHANGE:` footer. `evals.mjs validate` lists every case whose ids moved.
 - MASTG `master` vs. MASWE v1.0.0: see above. `test/index.test.mjs` fails if tests stop resolving to weaknesses.
 - ASVS 5.0 publishes no CWE column. The links come from its `5.0/mappings` files keyed by pre-renumbering `v5.0.be` ids; a new ASVS release may drop or rename them.
 - CWE 5.0 (schema 8.0) moved common names ("SQL Injection") from titles to alternate terms with Role `Common-Name`, replaced Categories with Groupings, and deprecated CWE-613 (Insufficient Session Expiration) in favour of CWE-1462, CWE-1463 and CWE-1464. CWE 4.21 carries the same content in schema 7.4.

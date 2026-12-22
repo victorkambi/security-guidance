@@ -1,13 +1,15 @@
 name: Refresh indexes
 
 # Weekly upstream check. Moves the pins the policy lets move unattended
-# (branch-tracked WSTG and MASTG, CWE releases within the pinned major version),
+# (branch-tracked MASTG, CWE releases within the pinned major version),
 # fetches them with checksum verification, rebuilds both indexes, runs the
 # tests and commits when anything changed.
 #
 # A move that removes or retitles indexed ids (an upstream renumbering, as WSTG
 # master did in December 2026) is not committed either: the job opens an issue
 # with the id diff so a maintainer adopts it as a deliberate, versioned change.
+#
+# WSTG is held in sources.lock.json until its v5.0 release, so it stays put here.
 #
 # Release tags (MASVS, MASWE, ASVS, TCASVS) and new CWE major versions never
 # move here: they can rename ids or change the format. When one is available,

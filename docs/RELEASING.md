@@ -63,4 +63,4 @@ The workflow takes its tooling from `main`, so older tags publish with today's n
 
 ## Weekly refreshes and users
 
-The weekly `refresh-index` job commits new MASTG/WSTG/CWE metadata to `main` without changing the version. Claude Code marketplace users therefore see it only at the next release. If that gap matters, cut a patch release after refreshes that add ids; the notes for it will list exactly what the refreshes changed.
+The weekly `refresh-index` job commits new MASTG and CWE metadata to `main` without changing the version. Claude Code marketplace users therefore see it only at the next release. If that gap matters, cut a patch release after refreshes that add ids; the notes for it will list exactly what the refreshes changed.
