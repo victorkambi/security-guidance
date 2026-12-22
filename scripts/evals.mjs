@@ -1,13 +1,16 @@
 #!/usr/bin/env node
-// Behavioural eval tooling. Runs no model and needs no network.
+// Behavioural eval tooling. Only `run` calls a model (billed); the rest needs no network.
 //
+//   node scripts/evals.mjs run <plugin> [claude plugin eval options]   BILLED: run the cases
 //   node scripts/evals.mjs validate [plugin-dir…]       check every case is well formed
 //   node scripts/evals.mjs report <results.json> [--markdown] [--plugin <dir>]
 //   node scripts/evals.mjs compare <old.json> <new.json> [--markdown]
 //
 // `results.json` is the aggregate written by `claude plugin eval … --json`.
 // The parser is defensive: unknown fields are ignored, missing ones reported as n/a.
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -202,12 +205,56 @@ export function validate(plugins = PLUGINS) {
   return { errors, summary };
 }
 
+// ---------- run (billed) ----------
+// Tools the cases need beyond the read-only set, and the one host sg.mjs reads pages from.
+// Without the Bash grant `claude plugin eval` removes Bash, and the skill cannot run its CLI.
+export const RUN_GRANTS = ['Bash', 'Write', 'Edit', 'WebFetch(domain:raw.githubusercontent.com)'];
+const SKILL_FIRED = '99-skill-fired';
+
+// Copies the plugin to a temp folder with the cases at evals/. They are moved, not copied:
+// the eval CLI finds cases anywhere in the plugin, so two copies would run (and bill) twice.
+export function stage(plugin) {
+  const tmp = mkdtempSync(join(tmpdir(), 'sg-evals-'));
+  const dir = join(tmp, plugin);
+  const skip = join(ROOT, 'plugins', plugin, 'evals');
+  cpSync(join(ROOT, 'plugins', plugin), dir, { recursive: true, filter: (src) => src !== skip });
+  renameSync(join(dir, 'skills', plugin, 'evals'), join(dir, 'evals'));
+  // Shows whether the agent chose the skill. The CLI never scores this in a two-arm run.
+  for (const { name } of listCases(plugin)) {
+    writeFileSync(join(dir, 'evals', name, 'graders', `${SKILL_FIRED}.md`),
+      `---\ntype: tool_used\ntool: Skill\ninput_match: '${plugin}'\narm: with-only\n---\n`);
+  }
+  return { tmp, dir };
+}
+
+export function runArgs(dir, extra) {
+  return ['plugin', 'eval', dir, '--trust-plugin', '--scaffold', '--no-publish', '--threshold', '0', ...extra, '--allow-tools', ...RUN_GRANTS];
+}
+
+function run(plugin, extra) {
+  if (!PLUGINS.includes(plugin)) throw new Error(`run needs a plugin: ${PLUGINS.join(' or ')}`);
+  if (!extra.includes('--max-cost-usd')) throw new Error('run is billed: pass --max-cost-usd <usd>');
+  // Results default to a folder inside the staged copy, which is deleted.
+  if (!extra.includes('--output-dir')) throw new Error('pass --output-dir <dir> for the results');
+  const { tmp, dir } = stage(plugin);
+  try {
+    const r = spawnSync('claude', runArgs(dir, extra), { stdio: 'inherit' });
+    if (r.error) throw r.error;
+    return r.status ?? 1;
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
 // ---------- report ----------
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 function runText(run) {
   // Best effort: the final message, if the aggregate carries it, else the trace file.
   const t = run.last_message ?? run.final_message ?? run.output ?? '';
   if (t) return String(t);
+  // `claude plugin eval` stores the reply only as the evidence its judge graders saw.
+  const seen = graderList(run).map((g) => g.evidence).filter(Boolean);
+  if (seen.length) return seen.join('\n');
   if (run.trace_path && existsSync(run.trace_path)) {
     try { return readFileSync(run.trace_path, 'utf8'); } catch { /* unreadable */ }
   }
@@ -220,7 +267,20 @@ function graderList(run) {
     name: x.name ?? x.id ?? x.grader ?? '?',
     passed: x.passed ?? x.pass ?? (num(x.score) !== undefined ? x.score >= 0.5 : undefined),
     score: num(x.score),
+    evidence: x.evidence,
   }));
+}
+// Pass counts per rubric criterion in one arm, e.g. { identification: { pass: 2, total: 3 } }.
+function byCriterion(runs, rubric) {
+  const out = {};
+  for (const r of runs) for (const g of graderList(r)) {
+    const k = rubric[g.name];
+    if (!k) continue;
+    out[k] = out[k] || { pass: 0, total: 0 };
+    out[k].total++;
+    if (g.passed) out[k].pass++;
+  }
+  return out;
 }
 function findCase(name, plugins) {
   for (const p of plugins) for (const c of listCases(p)) if (c.name === name) return c;
@@ -234,7 +294,8 @@ export function report(results, { plugins = PLUGINS } = {}) {
     const name = c.name ?? c.case ?? c.id ?? '?';
     const local = findCase(name, plugins);
     const exp = local && existsSync(join(local.dir, 'expected.json')) ? readJson(join(local.dir, 'expected.json')) : null;
-    const runs = c.runs ?? [];
+    const runs = c.arms?.with ?? c.runs ?? [];
+    const baseRuns = c.arms?.without ?? [];
     const graders = {};
     const responseIds = new Set();
     for (const r of runs) {
@@ -247,6 +308,8 @@ export function report(results, { plugins = PLUGINS } = {}) {
     }
     const incorrect = [...responseIds].filter((id) => checkId(id)).map((id) => `${id} (${checkId(id)})`);
     const crit = exp?.rubric || {};
+    const fired = graders[SKILL_FIRED];
+    delete graders[SKILL_FIRED];
     const failed = (pred) => Object.entries(graders).filter(([n, v]) => pred(crit[n]) && v.pass < v.total).map(([n]) => n);
     rows.push({
       name,
@@ -258,11 +321,23 @@ export function report(results, { plugins = PLUGINS } = {}) {
       missed: failed((cr) => cr === 'identification' || cr === 'location'),
       falsePositives: failed((cr) => cr === 'false-positive'),
       incorrectRefs: incorrect,
-      score: num(c.score) ?? num(c.mean_score),
-      passRate: num(c.pass_rate),
-      cost: num(c.cost_usd) ?? runs.reduce((s, r) => s + (num(r.cost_usd) || 0), 0),
+      score: num(c.aggregates?.score) ?? num(c.score) ?? num(c.mean_score),
+      baseline: num(c.aggregates?.scoreWithout),
+      delta: num(c.aggregates?.delta),
+      skillFired: fired,
+      criteria: { with: byCriterion(runs, crit), without: byCriterion(baseRuns, crit) },
+      passRate: num(c.aggregates?.passRate) ?? num(c.pass_rate),
+      cost: num(c.cost_usd) ?? [...runs, ...baseRuns].reduce((s, r) => s + (num(r.costUsd) ?? num(r.cost_usd) ?? 0) + (num(r.judgeCostUsd) ?? 0), 0),
+      errors: [...runs, ...baseRuns].map((r) => r.error).filter(Boolean),
       runs: runs.length,
     });
+  }
+  const mean = (xs) => { const v = xs.filter((x) => x !== undefined); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : undefined; };
+  const criteria = {};
+  for (const row of rows) for (const arm of ['with', 'without']) for (const [k, v] of Object.entries(row.criteria[arm])) {
+    criteria[k] = criteria[k] || { with: { pass: 0, total: 0 }, without: { pass: 0, total: 0 } };
+    criteria[k][arm].pass += v.pass;
+    criteria[k][arm].total += v.total;
   }
   const byDomain = {};
   for (const r of rows) (byDomain[r.domain] = byDomain[r.domain] || []).push(r);
@@ -271,13 +346,15 @@ export function report(results, { plugins = PLUGINS } = {}) {
     const scored = list.filter((r) => r.score !== undefined);
     totals[d] = {
       cases: list.length,
-      meanScore: scored.length ? scored.reduce((s, r) => s + r.score, 0) / scored.length : undefined,
+      meanScore: mean(scored.map((r) => r.score)),
+      meanBaseline: mean(list.map((r) => r.baseline)),
+      meanDelta: mean(list.map((r) => r.delta)),
       falsePositiveCases: list.filter((r) => r.falsePositives.length).length,
       incorrectRefCases: list.filter((r) => r.incorrectRefs.length).length,
       cost: list.reduce((s, r) => s + (r.cost || 0), 0),
     };
   }
-  return { rows, byDomain, totals, model: results.model ?? results.judge_model, cost: num(results.cost_usd) };
+  return { rows, byDomain, totals, criteria, model: results.model ?? results.judge_model, cost: num(results.costUsd) ?? num(results.cost_usd) };
 }
 
 const fmt = (v, d = 2) => (v === undefined ? 'n/a' : v.toFixed(d));
@@ -285,14 +362,21 @@ function reportMarkdown(rep) {
   const out = ['# Model eval report', ''];
   if (rep.model) out.push(`Model: ${rep.model}`, '');
   out.push('A pass here means the agent behaved as the rubric expects on these fixtures. It is not evidence that any code is secure.', '');
-  out.push('| Domain | Cases | Mean score | Cases with false positives | Cases with unknown ids | Cost (USD) |', '|---|---|---|---|---|---|');
-  for (const [d, t] of Object.entries(rep.totals)) out.push(`| ${d} | ${t.cases} | ${fmt(t.meanScore)} | ${t.falsePositiveCases} | ${t.incorrectRefCases} | ${fmt(t.cost)} |`);
+  out.push('| Domain | Cases | With skill | Without | Δ | Cases with false positives | Cases with unknown ids | Cost (USD) |', '|---|---|---|---|---|---|---|---|');
+  for (const [d, t] of Object.entries(rep.totals)) out.push(`| ${d} | ${t.cases} | ${fmt(t.meanScore)} | ${fmt(t.meanBaseline)} | ${fmt(t.meanDelta)} | ${t.falsePositiveCases} | ${t.incorrectRefCases} | ${fmt(t.cost)} |`);
+  if (Object.keys(rep.criteria).length) {
+    // `references` and `tooling` favour the skill by design; the other rows show whether the answers got better.
+    out.push('', '| Criterion | With skill | Without |', '|---|---|---|');
+    for (const [k, v] of Object.entries(rep.criteria)) out.push(`| ${k} | ${v.with.pass}/${v.with.total} | ${v.without.total ? `${v.without.pass}/${v.without.total}` : 'n/a'} |`);
+  }
   for (const [d, list] of Object.entries(rep.byDomain)) {
     out.push('', `## ${d}`, '');
     for (const r of list) {
-      out.push(`### ${r.name} (${r.mode}${r.negative ? ', negative' : ''}) score ${fmt(r.score)}, ${r.runs} run(s)`);
+      out.push(`### ${r.name} (${r.mode}${r.negative ? ', negative' : ''}) score ${fmt(r.score)}${r.baseline === undefined ? '' : ` (without the skill ${fmt(r.baseline)})`}, ${r.runs} run(s)`);
       if (r.expected.length) out.push('', 'Expected:', ...r.expected.map((e) => `- ${e}`));
       out.push('', 'Graders: ' + Object.entries(r.graders).map(([n, v]) => `${n} ${v.pass}/${v.total}`).join(', '));
+      if (r.skillFired) out.push(`Skill used: ${r.skillFired.pass}/${r.skillFired.total}`);
+      if (r.errors.length) out.push(`Run errors: ${r.errors.join('; ')}`);
       if (r.missed.length) out.push(`Missed: ${r.missed.join(', ')}`);
       if (r.falsePositives.length) out.push(`False positives: ${r.falsePositives.join(', ')}`);
       if (r.incorrectRefs.length) out.push(`Ids not in the index: ${r.incorrectRefs.join(', ')}`);
@@ -330,6 +414,7 @@ function main(argv) {
   const positional = rest.filter((x, i) => !x.startsWith('--') && !(rest[i - 1] || '').startsWith('--plugin'));
   const plugins = opt('--plugin') ? [basename(opt('--plugin').replace(/\/+$/, ''))] : PLUGINS;
 
+  if (cmd === 'run') process.exit(run(basename((rest[0] || '').replace(/\/+$/, '')), rest.slice(1)));
   if (cmd === 'validate') {
     const ps = positional.length ? positional.map((p) => basename(p.replace(/\/+$/, ''))) : PLUGINS;
     const { errors, summary } = validate(ps);
@@ -369,7 +454,7 @@ function main(argv) {
     console.log(`pinned id titles in ${n} case(s)`);
     return;
   }
-  console.error('usage: evals.mjs validate [plugin…] | pin-titles | report <results.json> [--markdown] | compare <old.json> <new.json> [--markdown]');
+  console.error('usage: evals.mjs run <plugin> --max-cost-usd <usd> --output-dir <dir> [options] | validate [plugin…] | pin-titles | report <results.json> [--markdown] | compare <old.json> <new.json> [--markdown]');
   process.exit(2);
 }
 

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { cpSync, mkdtempSync, readFileSync, readdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { validate, validateCase, listCases, report, compare, checkId, idsIn, frontmatter } from '../scripts/evals.mjs';
+import { validate, validateCase, listCases, report, compare, stage, runArgs, checkId, idsIn, frontmatter } from '../scripts/evals.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const PLUGINS = ['mobile-security-guidance', 'web-security-guidance'];
@@ -79,6 +79,42 @@ test('report groups by platform and flags false positives and unknown ids', () =
   const c = compare(agg, { cases: [{ name: 'jwt-validation-audit', score: 0.5, runs: [] }] });
   assert.equal(c.rows[0].delta.toFixed(1), '-0.4');
   assert.ok(c.removed.includes('bearer-api-csrf-negative'));
+});
+
+test('report reads the two arms claude plugin eval writes', () => {
+  const g = (name, passed, evidence) => ({ name, passed, evidence });
+  const r = report({
+    costUsd: 0.5,
+    cases: [{
+      name: 'jwt-validation-audit',
+      aggregates: { score: 1, scoreWithout: 0.5, delta: 0.5 },
+      arms: {
+        with: [{ costUsd: 0.3, judgeCostUsd: 0.01, error: null, graders: [g('01-identification', true, 'CWE-99999'), g('99-skill-fired', true)] }],
+        without: [{ costUsd: 0.2, judgeCostUsd: 0.01, error: 'timed out', graders: [g('01-identification', false)] }],
+      },
+    }],
+  });
+  const [row] = r.rows;
+  assert.deepEqual([row.score, row.baseline, row.delta, row.runs], [1, 0.5, 0.5, 1]);
+  assert.equal(row.cost.toFixed(2), '0.52');
+  assert.deepEqual(row.skillFired, { pass: 1, total: 1 });
+  assert.deepEqual(row.errors, ['timed out']);
+  assert.deepEqual(row.incorrectRefs, ['CWE-99999 (not in the index)']);
+  assert.deepEqual(r.criteria.identification, { with: { pass: 1, total: 1 }, without: { pass: 0, total: 1 } });
+});
+
+test('a staged plugin holds each case once, and runs get the tools the skill needs', () => {
+  for (const p of PLUGINS) {
+    const { tmp, dir } = stage(p);
+    try {
+      assert.ok(!existsSync(join(dir, 'skills', p, 'evals')));
+      for (const c of listCases(p)) assert.ok(existsSync(join(dir, 'evals', c.name, 'graders', '99-skill-fired.md')));
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }
+  const args = runArgs('d', ['--runs', '1']);
+  assert.ok(args.indexOf('Bash') > args.indexOf('--allow-tools'));
 });
 
 test('SKILL.md frontmatter follows the Agent Skills spec', () => {

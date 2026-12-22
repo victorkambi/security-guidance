@@ -79,16 +79,18 @@ It fails when a case is missing files, `case.yaml` and the folder disagree, a ru
 Ask the maintainer before running them. Locally:
 
 ```sh
-P=web-security-guidance
-cp -R plugins/$P/skills/$P/evals plugins/$P/evals     # the CLI refuses an eval dir inside skills/
-claude plugin eval plugins/$P --trust-plugin --scaffold --no-publish \
-  --runs 1 --max-cost-usd 5 --threshold 0 --json results-$P.json --tag desktop
-rm -rf plugins/$P/evals                                # ignored by git, but keep the tree clean
+node scripts/evals.mjs run web-security-guidance --tag trial --runs 1 \
+  --model claude-opus-5-6 --judge-model haiku --max-cost-usd 3 \
+  --json results-web.json --output-dir evals-results/web
 ```
+
+`run` wraps `claude plugin eval`. It works on a temporary copy of the plugin with the cases moved to `evals/`, because the eval CLI refuses a folder inside `skills/` and runs a case twice if it finds two copies. It grants `Bash`, `Write`, `Edit` and access to `raw.githubusercontent.com`; without the grants the CLI removes those tools and the skill can't look anything up. On Linux, granting Bash needs `bubblewrap` and `socat`. It also adds an unscored `99-skill-fired` grader that shows whether the agent chose the skill.
+
+Every case runs twice, with the plugin and without it (`--ablation none` turns the second run off). The tag `trial` marks four cases (web, desktop, a mobile fix and a negative) for a cheap first run.
 
 In GitHub: Actions → **Model evals** → Run workflow. Inputs: plugin, case glob, tag, runs, agent model, judge model, and a cost ceiling per plugin. It needs the `ANTHROPIC_API_KEY` secret, runs only on manual dispatch, validates first (free), and uploads the JSON, the HTML report and a per-platform summary.
 
-Cost control: start with `--tag` or `--case` and `--runs 1`. Each run is a full agent session (up to `max_turns: 30`), plus a judge call per `llm` grader (Haiku by default). `--max-cost-usd` stops launching runs once the ceiling is reached (exit 2, partial results kept). Use `--runs 3` only for release comparisons where variance matters.
+Cost control: start with `--tag` or `--case` and `--runs 1`. Each run is a full agent session (up to `max_turns: 30`), plus three judge calls per `llm` grader (Haiku by default). `--max-cost-usd` stops launching runs once the ceiling is reached (exit 2, partial results kept). Use `--runs 3` only for release comparisons where variance matters.
 
 ## Read and compare results
 
@@ -97,4 +99,4 @@ node scripts/evals.mjs report results-web.json --markdown
 node scripts/evals.mjs compare results-0.4.json results-0.5.json --markdown
 ```
 
-The report groups cases by mobile, web and desktop and shows, per case: the expected findings, grader pass counts, misses (failed identification or location graders), false positives (failed false-positive graders), ids in the answer that are not in the index, score and cost. `compare` shows the score change per case and any new false positives or unknown ids. Keep the JSON from each release (the workflow keeps artifacts for 90 days) to compare across releases.
+The report starts with the scores with and without the skill, per domain and per rubric criterion. Read `references` and `tooling` apart from the rest: they check ids and the CLI, so they favour the skill. The other criteria show whether the answers got better. It then groups cases by mobile, web and desktop and shows, per case: the expected findings, grader pass counts, misses (failed identification or location graders), false positives (failed false-positive graders), ids in the answer that are not in the index, score and cost. `compare` shows the score change per case and any new false positives or unknown ids. Keep the JSON from each release (the workflow keeps artifacts for 90 days) to compare across releases.
