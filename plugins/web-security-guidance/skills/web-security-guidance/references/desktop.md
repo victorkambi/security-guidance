@@ -37,7 +37,7 @@ TCASVS publishes no CWE mapping, so in `trace` every CWE next to a TCASVS requir
 
 - Capabilities/permissions scoped per window; filesystem and shell scopes as narrow as possible.
 - Custom commands validate input like any API endpoint (ASVS V1, V2, V4).
-- CSP set in config; no `dangerousRemoteDomainIpcAccess` unless required.
+- CSP set in config; no remote origins with IPC access unless required (`remote.urls` in a v2 capability, `dangerousRemoteDomainIpcAccess` in v1).
 
 ## Classifying desktop findings
 
