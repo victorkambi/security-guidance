@@ -7,19 +7,23 @@
 //   node scripts/lock.mjs update [key...] [--track t]  move pins to the newest upstream
 //                                   (--track tag,branch,version limits which kinds move)
 //   node scripts/lock.mjs set <key> <ref>     pin to a tag or branch (cwe: a version, e.g. 5.0)
+//   node scripts/lock.mjs hold <key> <tag>    keep a branch-tracked pin where it is until
+//                                   upstream publishes that release tag or a newer one
 //   node scripts/lock.mjs verify <key> <file> check a downloaded file against its pinned sha256
 //   node scripts/lock.mjs plan                tab-separated fetch plan for fetch-sources.sh
 //
 // Adoption policy (see docs/UPSTREAM.md):
-//   weekly      branch-tracked sources (WSTG, MASTG for now) and CWE releases within
+//   weekly      branch-tracked sources (MASTG for now) and CWE releases within
 //               the pinned major version move in the refresh-index workflow.
 //   deliberate  release tags (MASVS, MASWE, ASVS, TCASVS) and a new CWE major
 //               version (new XML schema) move only when a maintainer runs update/set:
 //               they can rename ids or change the format, so they are a release here.
+//   held        a branch-tracked source with a "hold" tag in the lock never moves with
+//               update. When upstream publishes the tag, it becomes a deliberate adoption.
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { SOURCES, LOCK_FILE, RELEASE_TAG, INDEX_FILES, NOTES, cweZipUrl, byVersionDesc, majorOf } from './lib/sources.mjs';
+import { SOURCES, LOCK_FILE, RELEASE_TAG, INDEX_FILES, NOTES, cweZipUrl, byVersionDesc, holdReleased, majorOf } from './lib/sources.mjs';
 import { sha256, verifyFile, allowUnverified } from './lib/integrity.mjs';
 
 const argv = process.argv.slice(2);
@@ -115,10 +119,12 @@ async function newest(key, current, { hash = true } = {}) {
     if (!tag) throw new Error(`${s.repo} has no release tags`);
     return { repo: s.repo, track, ref: tag.name, commit: tag.commit };
   }
+  const [tag] = releaseTags(s.repo);
+  // A held source skips the branch: the release it waits for is the next revision to adopt.
+  if (holdReleased(current?.hold, tag?.name)) return { repo: s.repo, track: 'tag', ref: tag.name, commit: tag.commit };
   const ref = current?.ref ?? s.branch;
   const commit = branchHead(s.repo, ref);
   if (!commit) throw new Error(`${s.repo} has no branch ${ref}`);
-  const [tag] = releaseTags(s.repo);
   return { repo: s.repo, track, ref, commit, newestTag: tag?.name };
 }
 
@@ -163,7 +169,10 @@ async function statusReport() {
       if (up.newestTag) row.upstream.newest_tag = up.newestTag;
       const behind = cur?.ref !== up.ref || (cur?.commit && up.commit && cur.commit !== up.commit);
       row.state = behind ? 'behind' : 'current';
-      row.adoption = row.track === 'branch' ? 'weekly' : row.track === 'tag' ? 'deliberate' : majorOf(up.ref) === majorOf(cur?.ref) ? 'weekly' : 'deliberate';
+      const held = cur?.hold && up.track === 'branch';
+      row.adoption = held ? 'held' : cur?.hold ? 'deliberate' : row.track === 'branch' ? 'weekly' : row.track === 'tag' ? 'deliberate' : majorOf(up.ref) === majorOf(cur?.ref) ? 'weekly' : 'deliberate';
+      if (held) row.notes.push(`held at ${short(cur)} until release ${cur.hold}: update does not move it`);
+      else if (cur?.hold) row.notes.push(`release ${up.ref} ends the hold: run update ${key} to adopt it`);
       if (row.track === 'version' && up.sameMajor) {
         row.upstream.same_major = up.sameMajor.ref;
         if (up.sameMajor.ref !== cur?.ref) row.notes.push(`${up.sameMajor.ref} is the newest ${majorOf(cur?.ref)}.x release (weekly job may adopt it)`);
@@ -182,6 +191,7 @@ async function statusReport() {
 const label = (r) => {
   if (r.state === 'unavailable') return `UNAVAILABLE (${r.error})`;
   if (r.state === 'current') return 'current';
+  if (r.adoption === 'held') return `held, upstream is at ${short(r.upstream)}`;
   return `${r.adoption === 'deliberate' ? 'NEW RELEASE, adopt deliberately' : 'behind, weekly refresh adopts'}: ${short(r.upstream)}`;
 };
 
@@ -229,6 +239,7 @@ async function cmdUpdate() {
   for (const k of keys) if (!SOURCES[k]) die(`unknown source "${k}". Sources: ${Object.keys(SOURCES).join(', ')}`);
   const changes = [];
   const pending = [];
+  const held = [];
   const failed = [];
   for (const key of keys) {
     const cur = lock.sources[key];
@@ -247,7 +258,11 @@ async function cmdUpdate() {
       up = up.sameMajor ?? cur;
     }
     if (same(cur, up)) continue;
-    if (tracks && !tracks.has(track)) {
+    if (cur?.hold && up.track === 'branch') {
+      held.push(`${key}: kept ${short(cur)} until release ${cur.hold} (upstream is at ${short(up)})`);
+      continue;
+    }
+    if (tracks && !tracks.has(up.track)) {
       pending.push(`${key} ${short(cur)} -> ${short(up)}`);
       continue;
     }
@@ -257,6 +272,7 @@ async function cmdUpdate() {
   writeLock(lock);
   console.log(changes.length ? changes.join('\n') : 'No pins moved.');
   if (pending.length) console.log(`\nNew upstream releases not applied (review, then run update <key> to adopt):\n${pending.join('\n')}`);
+  if (held.length) console.log(`\nHeld:\n${held.join('\n')}`);
   if (failed.length) {
     console.error(`\nCould not check:\n${failed.join('\n')}`);
     if (flags.strict) process.exit(2);
@@ -285,6 +301,17 @@ async function cmdSet() {
   console.log(`${key} pinned to ${short(lock.sources[key])}`);
 }
 
+function cmdHold() {
+  const [key, tag] = pos;
+  const lock = readLock();
+  const e = lock.sources[key];
+  if (!e || !RELEASE_TAG.test(tag ?? '')) die('usage: hold <key> <tag>, where <tag> is the release to wait for, e.g. v5.0');
+  if (e.track !== 'branch') die(`${key} tracks a ${e.track}, which moves only on purpose: hold is for branch-tracked sources`);
+  e.hold = tag;
+  writeLock(lock);
+  console.log(`${key} held at ${short(e)} until release ${tag}`);
+}
+
 function cmdVerify() {
   const [key, file] = pos;
   const e = readLock().sources[key];
@@ -305,6 +332,6 @@ function cmdPlan() {
   }
 }
 
-const COMMANDS = { status: cmdStatus, update: cmdUpdate, set: cmdSet, verify: cmdVerify, plan: cmdPlan };
-if (!COMMANDS[cmd]) die('usage: lock.mjs status [--json|--markdown] [--strict] | update [key...] [--track tag,branch,version] [--strict] | set <key> <ref> [--sha256 hex] | verify <key> <file> | plan');
+const COMMANDS = { status: cmdStatus, update: cmdUpdate, set: cmdSet, hold: cmdHold, verify: cmdVerify, plan: cmdPlan };
+if (!COMMANDS[cmd]) die('usage: lock.mjs status [--json|--markdown] [--strict] | update [key...] [--track tag,branch,version] [--strict] | set <key> <ref> [--sha256 hex] | hold <key> <tag> | verify <key> <file> | plan');
 await COMMANDS[cmd]();

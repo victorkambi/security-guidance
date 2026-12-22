@@ -89,6 +89,40 @@ test('sources.lock.json: CWE is pinned by version and a real sha256', () => {
   assert.match(plan, new RegExp(`^cwe\\tzip\\t\\S+\\t${lock.cwe.sha256}\\tcwe$`, 'm'), 'fetch plan passes the sha256 on');
 });
 
+test('lock.mjs: a held source stays put until upstream tags the release', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'sg-hold-'));
+  try {
+    const up = join(dir, 'wstg.git');
+    const git = (...a) => execFileSync('git', ['-C', up, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgSign=false', '-c', 'tag.gpgSign=false', ...a], { encoding: 'utf8' }).trim();
+    execFileSync('git', ['init', '-q', '-b', 'master', up]);
+    git('commit', '-q', '--allow-empty', '-m', 'one');
+    git('tag', 'v4.2');
+    const pinned = git('rev-parse', 'HEAD');
+    git('commit', '-q', '--allow-empty', '-m', 'renumber');
+    const file = join(dir, 'sources.lock.json');
+    const pin = { repo: 'OWASP/wstg', track: 'branch', ref: 'master', commit: pinned };
+    writeFileSync(file, JSON.stringify({ schema: 1, sources: { wstg: pin } }));
+    // Serve github.com/OWASP/wstg from the local repository: no network.
+    const env = { ...process.env, GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: `url.${up}.insteadOf`, GIT_CONFIG_VALUE_0: 'https://github.com/OWASP/wstg.git' };
+    const run = (...a) => execFileSync('node', [join(root, 'scripts/lock.mjs'), ...a], { cwd: dir, encoding: 'utf8', env });
+    const wstg = () => JSON.parse(readFileSync(file, 'utf8')).sources.wstg;
+
+    run('hold', 'wstg', 'v5.0');
+    assert.deepEqual(wstg(), { ...pin, hold: 'v5.0' });
+    assert.match(run('update', 'wstg', '--track', 'branch,version'), /Held:\nwstg: kept/);
+    assert.match(run('update', 'wstg'), /No pins moved/, 'naming the source does not end the hold');
+    assert.deepEqual(wstg(), { ...pin, hold: 'v5.0' });
+
+    git('tag', 'v5.0');
+    assert.match(run('update', 'wstg', '--track', 'branch,version'), /No pins moved[\s\S]*not applied[\s\S]*wstg .* -> v5\.0/, 'the weekly job reports the release');
+    assert.equal(wstg().commit, pinned);
+    run('update', 'wstg');
+    assert.deepEqual(wstg(), { repo: 'OWASP/wstg', track: 'tag', ref: 'v5.0', commit: git('rev-parse', 'HEAD') });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('fetch-sources.sh verifies the catalog and fails closed', () => {
   const src = read('scripts/fetch-sources.sh');
   assert.match(src, /lock\.mjs" verify/);

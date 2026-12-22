@@ -27,6 +27,9 @@ export const cweZipUrl = (version) => `https://cwe.mitre.org/data/xml/cwec_v${ve
 
 export const byVersionDesc = (a, b) => b.localeCompare(a, undefined, { numeric: true });
 
+/** True when the newest release tag is the one a held source waits for, or a later one. */
+export const holdReleased = (hold, newestTag) => !!hold && !!newestTag && byVersionDesc(newestTag.replace(/^v/, ''), hold.replace(/^v/, '')) <= 0;
+
 /** "5.0" -> "5", "4.21" -> "4". CWE major versions change the XML schema. */
 export const majorOf = (version) => String(version ?? '').split('.')[0];
 
@@ -42,5 +45,5 @@ export const NOTES = {
   maswe: ['adopting a new MASWE release needs a compatible MASTG revision: rebuild and run npm test before committing.'],
   masvs: ['MASWE weaknesses map to MASVS control ids: check test/index.test.mjs "mobile: graph links" after a bump.'],
   asvs: ['ASVS 5.0 publishes no CWE column; the CWE links come from 5.0/mappings (v5.0.be ids). A new release may drop or rename that file.'],
-  wstg: ['tracks master: its release tags are years behind master.'],
+  wstg: ['master is the unreleased v5 draft and renumbers tests: adopt the new ids once, from the v5.0 release (docs/UPSTREAM.md).'],
 };
