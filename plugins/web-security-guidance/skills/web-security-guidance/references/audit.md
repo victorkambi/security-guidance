@@ -48,7 +48,7 @@ Consistent calls for common cases (each still depends on the evidence):
 | Missing CSP, `X-Content-Type-Options`, frame protections, HSTS (ASVS V3) | Hardening, or Missing requirement at the chosen level; Vulnerability only with a shown XSS or framing path | Info / Low |
 | No rate limiting or lockout on login, MFA or reset (CWE-307) | Missing requirement | Medium |
 | Session never expires or isn't invalidated on logout (CWE-1463, CWE-1464; CWE-613 is deprecated) | Missing requirement | Low / Medium |
-| Outbound request to a user-supplied URL without an allowlist (CWE-918) | Vulnerability (Needs runtime verification for internal reachability) | High |
+| Outbound request to a user-supplied URL without an allowlist (CWE-918) | Vulnerability; list internal reachability as a runtime check | High |
 | Header, TLS or server config you couldn't see (proxy, CDN, deployment) | Not inspected, or Needs runtime verification | none until checked |
 
 ## 5. Report format

@@ -47,7 +47,7 @@ Consistent calls for common cases (each still depends on the evidence):
 | Tokens in `SharedPreferences`/`UserDefaults` (private storage), backups excluded | Missing requirement at L2 (MASWE-0001 is L2-only); not a finding at L1 | Medium at L2 |
 | Same, and `allowBackup="true"` or not excluded from iCloud/device backup (MASWE-0006) | Vulnerability | High |
 | Keys or secrets hardcoded in the package (MASWE-0004) | Vulnerability | High (Critical if they grant backend access) |
-| Biometric check is a boolean callback, no keystore-bound key (MASWE-0020), on a sensitive action in an L2 app | Vulnerability (needs runtime verification to confirm bypass) | Medium |
+| Biometric check is a boolean callback, no keystore-bound key (MASWE-0020), on a sensitive action in an L2 app | Vulnerability, confidence `likely` until the bypass is shown on a device | Medium |
 | Sensitive values in logs (MASWE-0005) | Vulnerability if secrets or personal data reach logs in release builds; Hardening if debug-only | Medium / Low |
 | No root/jailbreak detection, obfuscation or anti-debugging (MASWE-0051, MASWE-0059, MASWE-0064) | Missing requirement only in profile `R`; otherwise not a finding | Info / Low |
 
