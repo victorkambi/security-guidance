@@ -52,7 +52,7 @@ Each row reports, per source:
 1. moves the weekly pins (`lock.mjs update --track branch,version`); new release tags, CWE major versions and held sources are listed, not applied;
 2. writes the upstream report to the job summary and keeps it as the `upstream-status` artifact;
 3. fetches with checksum verification, rebuilds, writes `index-diff` (ids added, removed, deprecated, retitled; mapping links gained or lost) to the summary, and runs `npm test`, which includes path checks against the checkouts;
-4. commits `sources.lock.json` and the indexes if they changed, unless `index-diff --breaking` finds removed or retitled ids: then nothing is committed and it opens or updates the issue **"Upstream id changes need review"** with the id diff;
+4. commits `sources.lock.json` and the indexes if they changed, unless `index-diff --breaking` finds removed or retitled ids: then nothing is committed and it opens or updates the issue **"Upstream id changes need review"** with the id diff and the test result (a test failure does not stop the job in this case);
 5. opens or updates the issue **"Upstream releases to review"** when a deliberate adoption is pending, and **"Weekly index refresh failed"** when any step fails. The README badge shows the last run's result.
 
 ## Adopting a release deliberately
