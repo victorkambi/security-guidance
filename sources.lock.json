@@ -5,7 +5,7 @@
       "repo": "OWASP/mastg",
       "track": "branch",
       "ref": "master",
-      "commit": "57813a2a01b61f75633a5adc57f1c970b442dc0b"
+      "commit": "eecafaded7676668c97a999b657908ffa3a95836"
     },
     "masvs": {
       "repo": "OWASP/masvs",
