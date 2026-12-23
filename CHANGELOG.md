@@ -4,6 +4,70 @@ Each release lists the upstream sources it was built from (OWASP MASTG, MASVS, M
 
 <!-- releases: newest first, written by scripts/release.mjs -->
 
+## 0.7.0 (2026-12-23)
+
+Changes since 0.6.1 (`v0.6.1`).
+
+### Upstream sources
+
+2 of 7 pins changed.
+
+| Plugin | Source | Previous | This release | Change |
+|---|---|---|---|---|
+| mobile | MASTG | master@57813a2 | master@eecafad | **moved** · [compare](https://github.com/OWASP/mastg/compare/57813a2a01b61f75633a5adc57f1c970b442dc0b...eecafaded7676668c97a999b657908ffa3a95836) |
+| mobile | MASVS | v2.1.0 (8e133d0) | v2.1.0 (8e133d0) | unchanged |
+| mobile | MASWE | v1.0.0 (308b82b) | v1.0.0 (308b82b) | unchanged |
+| web | ASVS | v5.0.0_release (5cf9b03) | v5.0.0_release (5cf9b03) | unchanged |
+| web | TCASVS | v5.0.2 (9c05d7a) | v5.0.6 (8cb435f) | **moved** · [compare](https://github.com/OWASP/TCASVS/compare/9c05d7ae8d7a5934688f8e396444c9e0b25a2074...8cb435fdabf06e04ab8bb6a60655c87532b27934) · [release notes](https://github.com/OWASP/TCASVS/releases/tag/v5.0.6) |
+| web | WSTG | master@e89dbd9 | master@e89dbd9 | unchanged |
+| web | CWE | CWE 5.0 | CWE 5.0 | unchanged |
+
+### Index changes
+
+#### mobile-security-guidance
+
+Entries: masvs-control 24 · weakness 78 · test 202 · best-practice 75 · knowledge 142 · demo 159 · technique 169 · tool 137 · app 29 · test-v1 92
+
+No id changes.
+
+#### web-security-guidance
+
+Entries: asvs-chapter 17 · asvs-requirement 345 · tcasvs-chapter 6 · tcasvs-requirement 132 → 136 · cwe 984 · wstg-test 136
+
+<details><summary>Added (4)</summary>
+
+- TCASVS-2.1.9 (tcasvs-requirement) V2.1 Build and Supply Chain Security
+- TCASVS-2.4.8 (tcasvs-requirement) V2.4 Privilege and Permission Management
+- TCASVS-5.3.4 (tcasvs-requirement) V5.3 Encryption Algorithms and Protocols
+- TCASVS-5.5.5 (tcasvs-requirement) V5.5 Key Management and Storage
+
+</details>
+
+Mapping links (requirement ↔ weakness ↔ test): +0 / −0
+
+### Repository changes
+
+**Features**
+- **web:** adopt TCASVS v5.0.6 (cef64f5)
+- **evals:** score answers apart from ids and add harder cases (e66ccc9)
+- **build:** hold a pin until upstream tags a release (6d5616c)
+
+**Fixes**
+- **web:** correct the note on the TCASVS CWE mapping (7b2a97a)
+- **evals:** correct three checks in the hard cases (e44d1ea)
+- **evals:** make model eval runs measure the skill (20b3086)
+- **index:** list only moved pins in refresh commits (a0a18b7)
+- **index:** hold WSTG at e89dbd9 until its v5.0 release (115df0d)
+
+**Documentation**
+- list the 8 TCASVS requirements raised to L2 (fe4c4ae)
+- state what the evals show the skills do (8f6c58e)
+
+**CI**
+- open the id review issue when tests fail (1f3d67c)
+
+Plus 1 automated weekly index refresh.
+
 ## 0.6.1 (2026-12-22)
 
 Changes since 0.6.0 (`v0.6.0`).
