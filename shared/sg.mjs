@@ -513,7 +513,9 @@ const header = (e, ref, body = '') => {
   rels('Prerequisites', e.prerequisites);
   rels('Covered by', e.covered_by);
   rels('CWE', e.cwe);
+  rels('CWE (suggested by this project, not by TCASVS)', e.cwe_suggested);
   rels('ASVS', e.asvs);
+  rels('TCASVS', e.tcasvs);
   rels('WSTG', e.wstg);
   rels('Parent CWE', e.parents);
   rels('Replaced by (MITRE suggestion)', e.replaced_by);
@@ -529,6 +531,7 @@ const cweBody = (e) => {
   if (e.status === 'deprecated' || e.status === 'obsolete') {
     out.push('', `**${e.id} is ${e.status} in CWE ${srcOf(e).version}.** Don't cite it as the weakness for a new finding. ${e.replaced_by?.length ? `MITRE suggests: ${e.replaced_by.map(short).join('; ')}. Pick the one that matches the finding.` : 'Search for a current entry.'}`);
     if (e.asvs?.length) out.push(`ASVS's published mapping still points at it from ${e.asvs.join(', ')}.`);
+    if (e.tcasvs?.length) out.push(`TCASVS's published mapping still points at it from ${e.tcasvs.join(', ')}.`);
   }
   if (d.extended) out.push('', d.extended);
   if (d.mitigations?.length) {
@@ -564,8 +567,10 @@ function cwesOf(e) {
   switch (e.kind) {
     case 'cwe': return [e];
     case 'asvs-requirement':
+    case 'tcasvs-requirement':
     case 'wstg-test': return ents(e.cwe);
-    case 'asvs-chapter': return ENTRIES.filter((r) => r.kind === 'asvs-requirement' && r.chapter === e.chapter).flatMap((r) => ents(r.cwe));
+    case 'asvs-chapter':
+    case 'tcasvs-chapter': return ENTRIES.filter((r) => r.kind === e.kind.replace('chapter', 'requirement') && r.chapter === e.chapter).flatMap((r) => ents(r.cwe));
     default: return [];
   }
 }
@@ -652,7 +657,7 @@ function cmdTrace() {
     }
     blocks.push(`\nNext: get <best-practice>,<demo> for the fix and code; the demo's rule or the test's steps verify it.`);
   } else {
-    // Official links first (ASVS's CWE mapping, CWE references inside WSTG),
+    // Official links first (the CWE mappings of ASVS and TCASVS, CWE references inside WSTG),
     // then the closest matches by search, marked as such.
     const cwes = [...new Map(cwesOf(e).map((c) => [c.id, c])).values()];
     // A mapping can point at a weakness MITRE has since deprecated; show its suggested replacements.
@@ -663,17 +668,22 @@ function cmdTrace() {
     const mark = (list, nearList) => [...list.map((x) => `  ${short(x.id)}`), ...nearList.map((x) => `  ${short(x.id)}  ~related by search`)];
     const block = (label, lines) => `${label}:\n${lines.length ? lines.join('\n') : '  (none found)'}`;
     if (e.kind === 'tcasvs-requirement' || e.kind === 'tcasvs-chapter') {
-      // The index has no TCASVS-to-CWE links and TCASVS has no testing guide: everything past
-      // the requirement itself is a search suggestion.
+      // TCASVS maps its requirements to CWE, but it has no testing guide and no ASVS mapping:
+      // the ASVS lines are search suggestions.
       const reqs = e.kind === 'tcasvs-requirement' ? [e] : ENTRIES.filter((r) => r.kind === 'tcasvs-requirement' && r.chapter === e.chapter).slice(0, 8);
-      const cweNear = near('cwe', 3, new Set());
+      const picked = ents(uniq(reqs.flatMap((r) => r.cwe_suggested ?? [])));
+      const usable = cwes.filter((c) => c.status !== 'deprecated' && c.status !== 'obsolete');
+      const dropped = reqs.filter((r) => r.cwe_dropped).map((r) => `  (TCASVS maps ${r.id} to ${r.cwe_dropped.join(', ')}, a CWE category and not a weakness: ${r.cwe_suggested ? "don't cite it" : 'cite the requirement without a CWE'})`);
+      const cweNear = usable.length || picked.length || dropped.length ? [] : near('cwe', 3, new Set(cwes.map((c) => c.id)));
+      const fixes = [...usable, ...picked, ...cweNear].slice(0, 3).map((c) => c.id);
       const asvsNear = near('asvs-requirement', 2, new Set());
       blocks.push(
         block('Requirement (TCASVS)', mark(reqs, [])),
-        block('Weakness (CWE)', mark([], cweNear)),
+        block('Weakness (CWE)', [...mark(cwes.slice(0, 8), cweNear), ...picked.map((x) => `  ${short(x.id)}  ~suggested by this project`), ...dropped]),
         block('Web/UI layer (ASVS)', mark([], asvsNear)),
         `Test: TCASVS has no testing guide; its requirement text is the acceptance criterion. For local storage, crypto, IPC and integrity, the closest test procedures are MASTG tests in ${OTHER} (search "<topic>" --platform desktop).`,
-        `Fix: ${cweNear.length ? `get ${cweNear.map((c) => c.id).join(',')} for MITRE's potential mitigations; ` : ''}this index does not carry the CWE mapping TCASVS publishes, so the "~related by search" links are suggestions: check them.`,
+        `Fix: ${fixes.length ? `get ${fixes.join(',')} for MITRE's potential mitigations; ` : ''}the TCASVS requirement text is the acceptance criterion.`,
+        `Unmarked CWE links are TCASVS's published mapping. Lines marked "~" are suggestions: check them.`,
       );
       return console.log(blocks.join('\n'));
     }
@@ -683,6 +693,7 @@ function cmdTrace() {
       : ents(uniq(cwes.flatMap((c) => c.asvs ?? []))).slice(0, 8);
     const reqNear = reqs.length >= 3 ? [] : near('asvs-requirement', 3 - reqs.length, new Set(reqs.map((r) => r.id)));
     const cweNear = cwes.length ? [] : near('cwe', 3, new Set());
+    const desk = ents(uniq(cwes.flatMap((c) => c.tcasvs ?? []))).slice(0, 8);
     const wstg = new Map();
     if (e.kind === 'wstg-test') wstg.set(e.id, e);
     for (const c of cwes) for (const w of ents(c.wstg)) wstg.set(w.id, w);
@@ -692,11 +703,11 @@ function cmdTrace() {
     const fixFrom = [...cwes.filter((c) => c.status !== 'deprecated' && c.status !== 'obsolete'), ...replacements, ...cweNear].slice(0, 3).map((c) => c.id);
     blocks.push(
       block('Requirement (ASVS)', mark(reqs, reqNear)),
-      ...(plat?.has('desktop') ? [block('Desktop requirement (TCASVS)', mark([], near('tcasvs-requirement', 3, new Set())))] : []),
+      ...(plat?.has('desktop') ? [block('Desktop requirement (TCASVS)', mark(desk, desk.length >= 3 ? [] : near('tcasvs-requirement', 3 - desk.length, new Set(desk.map((r) => r.id)))))] : []),
       block('Weakness (CWE)', [...mark(cwes.slice(0, 8), cweNear), ...replacements.map((x) => `  ${short(x.id)}  ~replacement suggested by MITRE for a deprecated entry`)]),
       block('Test (WSTG)', mark([...wstg.values()].slice(0, 8), wstgNear)),
       `Fix: ${fixFrom.length ? `get ${fixFrom.join(',')} for MITRE's potential mitigations; ` : ''}the ASVS requirement text is the acceptance criterion and the WSTG test is how to verify it.`,
-      `Unmarked links are upstream mappings (ASVS's last CWE mapping, CWE ids cited in WSTG). "~related by search" ones are suggestions: check them.`,
+      `Unmarked links are upstream mappings (ASVS's last CWE mapping, TCASVS's CWE mapping, CWE ids cited in WSTG). "~related by search" ones are suggestions: check them.`,
     );
   }
   console.log(blocks.join('\n'));
@@ -728,6 +739,7 @@ function cmdRelated() {
   show('Prerequisites', e.prerequisites);
   show('Covered by', e.covered_by);
   show('ASVS requirements', e.asvs);
+  show('TCASVS requirements', e.tcasvs);
   show('WSTG tests', e.wstg);
   show('Parent CWE', e.parents);
   if (e.kind === 'asvs-requirement') show('WSTG tests (curated chapter map)', wstgForChapter(e.chapter).map((w) => w.id).slice(0, 8));
@@ -739,6 +751,7 @@ function cmdRelated() {
     show('Demos (via tests)', uniq(tests.flatMap((t) => t.demos ?? [])));
   }
   if (e.cwe) show('CWE', e.cwe.filter((c) => get(c)));
+  show('CWE (suggested by this project, not by TCASVS)', e.cwe_suggested);
   if (e.cwe && MOBILE) console.log(`CWE: ${e.cwe.join(', ')}`);
 }
 
@@ -807,7 +820,7 @@ function tcasvsChecklist(want) {
     let section = '';
     for (const r of reqs) {
       if (r.title !== section) lines.push(`\n### ${(section = r.title)}`);
-      lines.push(`- ${r.id} L${r.level}: ${r.summary}`);
+      lines.push(`- ${r.id} L${r.level}${r.cwe ? ` [${r.cwe.join(',')}]` : ''}: ${r.summary}`);
     }
   }
   return lines.join('\n');

@@ -92,7 +92,7 @@ node $S/scripts/sg.mjs info                    # the upstream set this copy was 
 Audits, fixes and design reviews follow `references/report.md` (identical in both skills). Downstream agents can rely on:
 
 - each finding classified as *vulnerability*, *missing requirement*, *hardening*, *context-dependent* or *needs runtime verification*, with evidence (`file:line`) and confidence;
-- ids marked as official mappings or the agent's inference (`~related by search`);
+- ids marked as official mappings or inferred (`~related by search`, or `~suggested by this project` for the CWE of three TCASVS requirements);
 - an assumptions list and a "not inspected" list: a clean report means "nothing found in what was read", not "secure";
 - a closing `### OWASP references` section naming each id used.
 

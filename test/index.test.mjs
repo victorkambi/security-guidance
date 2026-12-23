@@ -211,6 +211,16 @@ test('web: every TCASVS requirement carries its published CWE, or says why not',
   assert.deepEqual(byId.get('TCASVS-3.2.1').cwe, ['CWE-798', 'CWE-200']);
 });
 
+test('trace: TCASVS CWE links are official unless marked', () => {
+  assert.match(W('trace', 'TCASVS-3.3.1'), /^  CWE-522 [^~\n]*$/m);
+  assert.match(W('trace', 'TCASVS-2.4.6'), /CWE-653 .*~suggested by this project\n.*TCASVS-2\.4\.6 to CWE-265, a CWE category/);
+  const policy = W('trace', 'TCASVS-5.1.1');
+  assert.match(policy, /CWE-320, a CWE category.*without a CWE/);
+  assert.doesNotMatch(policy, /^  CWE-/m);
+  assert.match(W('trace', 'CWE-494', '--platform', 'desktop'), /^  TCASVS-2\.3\.3 [^~\n]*$/m);
+  assert.match(W('checklist', 'desktop', '--chapter', 'TCASVS-V3'), /TCASVS-3\.3\.1 L1 \[CWE-522\]/);
+});
+
 test('mobile -> web: MASWE CWE ids exist in the CWE catalog', () => {
   const cwe = new Map(web.entries.filter((e) => e.kind === 'cwe').map((e) => [e.id, e]));
   for (const w of mobile.entries.filter((e) => e.kind === 'weakness')) {
