@@ -98,7 +98,7 @@ node scripts/evals.mjs run web-security-guidance --tag trial --runs 1 \
 
 `run` wraps `claude plugin eval`. It works on a temporary copy of the plugin with the cases moved to `evals/`, because the eval CLI refuses a folder inside `skills/` and runs a case twice if it finds two copies. It grants `Bash`, `Write`, `Edit` and access to `raw.githubusercontent.com`; without the grants the CLI removes those tools and the skill can't look anything up. On Linux, granting Bash needs `bubblewrap` and `socat`. It also adds an unscored `99-skill-fired` grader that shows whether the agent chose the skill.
 
-Every case runs twice, with the plugin and without it (`--ablation none` turns the second run off). The tag `trial` marks four cases (web, desktop, a mobile fix and a negative) for a cheap first run. The tag `hard` marks the cases with several files, flaws that depend on each other, and sound code that looks wrong; the older cases are small enough that current models solve most of them without the skill.
+Every case runs twice, with the plugin and without it (`--ablation none` turns the second run off). The tag `trial` marks four cases (web, desktop, a mobile fix and a negative) for a cheap first run. The tag `hard` marks the cases with several files, flaws that depend on each other, and sound code that looks wrong.
 
 In GitHub: Actions → **Model evals** → Run workflow. Inputs: plugin, case glob, tag, runs, agent model, judge model, and a cost ceiling per plugin. It needs the `ANTHROPIC_API_KEY` secret, runs only on manual dispatch, validates first (free), and uploads the JSON, the HTML report and a per-platform summary.
 

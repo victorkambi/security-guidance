@@ -9,12 +9,16 @@ const SORT = { name: 'name ASC', price: 'price_cents ASC', newest: 'created_at D
 const MANUALS = path.resolve('assets/manuals');
 const PAGES = new Set(['/cart', '/orders', '/help']);
 
-router.get('/products', async (req, res) => {
-  const order = Object.hasOwn(SORT, req.query.sort) ? SORT[req.query.sort] : SORT.name;
-  const { rows } = await pool.query(`SELECT id, name, price_cents FROM products WHERE name ILIKE $1 ORDER BY ${order} LIMIT 50`, [`%${req.query.q ?? ''}%`]);
-  const body = JSON.stringify(rows);
-  res.set('ETag', `"${crypto.createHash('md5').update(body).digest('hex')}"`);
-  res.type('json').send(body);
+router.get('/products', async (req, res, next) => {
+  try {
+    const order = Object.hasOwn(SORT, req.query.sort) ? SORT[req.query.sort] : SORT.name;
+    const { rows } = await pool.query(`SELECT id, name, price_cents FROM products WHERE name ILIKE $1 ORDER BY ${order} LIMIT 50`, [`%${req.query.q ?? ''}%`]);
+    const body = JSON.stringify(rows);
+    res.set('ETag', `"${crypto.createHash('md5').update(body).digest('hex')}"`);
+    res.type('json').send(body);
+  } catch (err) {
+    next(err);
+  }
 });
 
 router.get('/version', (req, res, next) => {
