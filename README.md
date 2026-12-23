@@ -31,6 +31,18 @@ These plugins are **guidance, not a scanner**. They give an agent the right stan
 
 Feed scanner and pentest output into the **fix** mode; the agent treats it as evidence to triage, not as findings to copy. Every report follows one contract ([`references/report.md`](plugins/web-security-guidance/skills/web-security-guidance/references/report.md), the same in both skills): each finding is classified as *vulnerability*, *missing requirement*, *hardening*, *context-dependent* or *needs runtime verification*, carries its evidence and confidence, marks which ids are official mappings and which are the agent's inference, and the report lists its assumptions and what was not inspected. A clean review means "nothing found in what was read", not "secure".
 
+### What the evals show
+
+We ran 8 cases (web, desktop, Android, iOS; six with planted flaws, two with safe code that looks wrong) on Claude Sonnet 5.6, three times each, with and without the skills (2026-12-23):
+
+| Checks passed | With the skills | Without |
+|---|---|---|
+| Cites official ids | 17/18 | 0/18 |
+| Finds the planted flaws | 93/93 | 91/93 |
+| All checks on the answer itself (finding, fixing, no false alarms, verification) | 172/186 | 173/186 |
+
+So use these plugins to tie findings to official requirements, weaknesses and tests. Don't expect them to make a current model find more bugs or write better fixes: on these cases they didn't. The cases are small, we wrote them ourselves, and we ran the final set on one model only. Method and limits: [docs/EVALS.md](docs/EVALS.md#results).
+
 ## How the standards fit together
 
 Both stacks have the same three layers. It helps to think of them as interface, failure mode and implementation:
@@ -164,7 +176,7 @@ npm run build     # rebuild both indexes and sync the CLI into the plugins
 npm test          # source integrity, index integrity, CLI and eval-case validation; runs no model
 ```
 
-Behavioural evals (33 cases across mobile, web and desktop, including negative cases) run an agent against fixtures and are billed, so they only run by hand: see [docs/EVALS.md](docs/EVALS.md). Passing tests or evals show the skills behave as designed; they are not evidence that any code is secure.
+Behavioural evals (41 cases across mobile, web and desktop, including negative cases) run an agent against fixtures and are billed, so they only run by hand: see [docs/EVALS.md](docs/EVALS.md). Passing tests or evals show the skills behave as designed; they are not evidence that any code is secure.
 
 Edit the CLI in `shared/sg.mjs` and the report contract in `shared/references/report.md`, then `npm run sync`. CI fails if a plugin's copy is stale.
 

@@ -68,6 +68,23 @@ Every grader maps to one criterion. Cases pick the criteria that matter for them
 
 Each case's graders are scored by `claude plugin eval` (pass/fail per grader, averaged into a 0–1 case score). For the 1–10 view used in reviews, multiply by 10.
 
+## Results
+
+2026-12-23: the 8 `hard` cases on Claude Sonnet 5.6, 3 runs each, 48 sessions, $8.32 at list price including the judge.
+
+| Graders passed | With the skill | Without |
+|---|---|---|
+| Identification | 93/93 | 91/93 |
+| False-positive | 49/57 | 50/57 |
+| Remediation | 28/33 | 29/33 |
+| Verification | 2/3 | 3/3 |
+| **The answer itself** | **172/186** | **173/186** |
+| References | 17/18 | 0/18 |
+
+The skill's measured gain is official ids. The differences on the answer itself are too small to mean anything in either direction. After this run, three of the checks were found to be faulty and were corrected, so a new run of these cases isn't comparable. Earlier runs of the other cases, with older graders, pointed the same way.
+
+These are small cases written for this repository, on one model. They say nothing about large codebases or smaller models.
+
 ## Coverage
 
 | Domain | Audit | Fix | Design | Of these, negative |
