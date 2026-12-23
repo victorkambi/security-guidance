@@ -19,7 +19,7 @@ Order that usually finds the most impact first: V8 Authorization, V6 Authenticat
 ## 3. Per requirement: look in the code, fetch only on a hit
 
 1. Read the requirement (one line in the index). Find where the app implements it: middleware, guards, ORM usage, template engine settings, cookie config, CORS/CSP headers, upload handlers.
-2. Grep for risky sinks: raw SQL string building, `eval`, `child_process`, `dangerouslySetInnerHTML`, `v-html`, `innerHTML`, unsafe deserialization, `redirect(req.query…)`, disabled CSRF, `cors({ origin: '*' , credentials: true })`, JWT `none`/unverified decode, secrets in code or config.
+2. Grep for risky sinks: raw SQL string building, `child_process`, `dangerouslySetInnerHTML`, `v-html`, `innerHTML`, unsafe deserialization, `redirect(req.query…)`, disabled CSRF, `cors({ origin: '*' , credentials: true })`, JWT `none`/unverified decode, secrets in code or config, code run from strings with eval().
 3. On a candidate issue, take the CWE from the requirement's links, search `index/wstg.md` for that CWE or the topic, and open the test's page if you need its steps to confirm the issue.
 4. Authorization needs reading, not grepping: list every route and check who can call it and on whose objects (IDOR is the most common high-severity web bug).
 

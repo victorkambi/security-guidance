@@ -25,7 +25,7 @@ The CWE after `links:` on a TCASVS requirement's line is TCASVS's own published 
 - A minimal `contextBridge` API; validate `event.senderFrame` on every `ipcMain` handler.
 - No remote content in privileged windows; `setWindowOpenHandler` and `will-navigate` allowlists.
 - `shell.openExternal` only on allowlisted schemes and hosts.
-- A strict CSP; no `eval`/`new Function` in renderers.
+- A strict CSP; no code run from strings in renderers: no `new Function`, no eval().
 - Electron fuses: disable `RunAsNode`, `EnableNodeCliInspectArguments`; enable ASAR integrity.
 - Secrets in `safeStorage` (DPAPI, Keychain, libsecret), not in `electron-store` or `localStorage`.
 - Signed builds and signed, HTTPS-only auto-updates.

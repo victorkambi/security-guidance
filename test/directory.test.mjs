@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { ENV_READ, LESS, PLUGINS } from '../scripts/build-directory.mjs';
+import { ENV_READ, EVAL_CODE, LESS, PLUGINS } from '../scripts/build-directory.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const KIB = 1024;
@@ -28,6 +28,7 @@ for (const p of PLUGINS) {
     for (const { f, body } of texts) {
       assert.doesNotMatch(body, LESS, `${f}: reads as a setting of the less pager`);
       assert.doesNotMatch(body, ENV_READ, `${f}: reads as an environment dump`);
+      assert.doesNotMatch(body, EVAL_CODE, `${f}: reads as a download-and-run command`);
       assert.doesNotMatch(body, /^#(!|env)/im, f);
       assert.doesNotMatch(body, /\0/, f);
       assert.doesNotMatch(body, /sg\.mjs|```(sh|bash|shell)/, `${f}: names a command`);

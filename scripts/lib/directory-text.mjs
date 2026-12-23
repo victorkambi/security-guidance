@@ -231,6 +231,8 @@ Kinds \`K\`: \`asvs\` (requirement), \`asvs-chapter\`, \`tcasvs\` (requirement),
         [fence(`node scripts/sg.mjs checklist web --level 2              # chapters, requirement counts, WSTG categories
 node scripts/sg.mjs checklist web --chapter V8 --level 2 # requirements with CWE ids and WSTG tests`), 'Search `index/asvs.md` for `ASVS-V` to list the chapters, then for one chapter prefix, such as `ASVS-8.`, to list its requirements with their levels and CWE ids.'],
         ['run `trace <ASVS-id>` for the CWE and the WSTG test, and `get <WSTG-id>` if you need the test steps to confirm it.', "take the CWE from the requirement's links, search `index/wstg.md` for that CWE or the topic, and open the test's page if you need its steps to confirm the issue."],
+        ['raw SQL string building, `eval`, `child_process`', 'raw SQL string building, `child_process`'],
+        ['secrets in code or config.', 'secrets in code or config, code run from strings with eval().'],
         ['(one line in the checklist)', '(one line in the index)'],
         ['(`node scripts/sg.mjs info`)', '(`index/sources.md`)'],
       ],
@@ -248,6 +250,7 @@ node scripts/sg.mjs checklist desktop --chapter V3                 # one ASVS ch
 node scripts/sg.mjs search "token storage" --platform desktop      # ranks TCASVS first, ASVS and CWE after it
 node scripts/sg.mjs trace TCASVS-3.3.1`), 'Search `index/tcasvs.md` first, by topic (`token`) or by chapter prefix (`TCASVS-3.`), then `index/asvs.md` for the UI and web layer.'],
         ['through mobile-security-guidance `checklist desktop`, which maps MASVS controls to desktop mechanisms. macOS can also use the iOS material there (`--platform macos`).', 'through mobile-security-guidance, which maps MASVS controls to desktop mechanisms. macOS can also use the iOS material there.'],
+        ['A strict CSP; no `eval`/`new Function` in renderers.', 'A strict CSP; no code run from strings in renderers: no `new Function`, no eval().'],
         ['The CWE next to a TCASVS requirement in `trace`, `get` and `checklist` is', "The CWE after `links:` on a TCASVS requirement's line is"],
         ['`trace` says so, and for all but `5.1.1` it adds a CWE marked `~suggested by this project`', 'The index marks them, and for all but `5.1.1` it adds a CWE "suggested by this project"'],
       ],

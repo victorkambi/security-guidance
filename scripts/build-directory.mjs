@@ -25,6 +25,9 @@ export const LESS = /less(open|close|globaltags|edit|metachars|metaescape|key|fi
 // file with text that can send data (XMLHttpRequest) in any other file, and calls
 // the pair a credential leak. The index needs the second kind, so drop the first.
 export const ENV_READ = /printenv|(?<![\w-])env(?![\w-])|export -p|\.environ|getenv|\$\{|(?<!\w)set\s*[)>|&;`]|[`(|&;]\s*set(?!\w)/i;
+// It also reads eval followed by a backtick as shell command substitution, that is,
+// as a command that downloads code and runs it.
+export const EVAL_CODE = /\beval\b[^\n]*`/i;
 const SEND_COMMAND = /^(scp|ssh|curl|wget|nc|netcat|ftp|telnet)$/i;
 
 const clean = (s) => oneLine(s).replace(/\S*less(?:open|close|globaltags|edit|metachars|metaescape|key|filter)\S*/gi, '').replace(/#(?=env)/gi, '');
@@ -51,7 +54,7 @@ function line(e, max) {
     ['placeholder', 'deprecated'].includes(e.status) && e.status,
   ];
   // API names only: no phrases, shell variables, regexes, payloads, shell commands or pager settings.
-  const terms = (e.terms ?? []).filter((t) => t.length > 2 && !/[\s$!^|]|\(@/.test(t) && !LESS.test(t) && !ENV_READ.test(`\`${t}\``) && !SEND_COMMAND.test(t));
+  const terms = (e.terms ?? []).filter((t) => t.length > 2 && !/[\s$!^|]|\(@/.test(t) && !LESS.test(t) && !ENV_READ.test(`\`${t}\``) && !EVAL_CODE.test(`${t}\``) && !SEND_COMMAND.test(t));
   return [
     `- **${e.id}** ${clean(e.title)}`,
     [e.platforms.join(', '), ...tags].filter(Boolean).join(' · '),
