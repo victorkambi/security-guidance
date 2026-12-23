@@ -152,12 +152,13 @@ The full adoption process, the status report fields and the compatibility notes 
 
 ```
 AGENTS.md                     instructions for agents working on this repo
+PRIVACY.md, SECURITY.md       what the plugins fetch and store; how to report a vulnerability
 CHANGELOG.md                  per release: upstream set, index changes, repository changes
 .claude-plugin/marketplace.json
 skills.sh.json                where the skills CLI (npx skills) finds both skills
 plugins/
-  mobile-security-guidance/   .claude-plugin/plugin.json, skills/mobile-security-guidance/{SKILL.md, references/, scripts/sg.mjs, data/, evals/}
-  web-security-guidance/      .claude-plugin/plugin.json, skills/web-security-guidance/{SKILL.md, references/, scripts/sg.mjs, data/, evals/}
+  mobile-security-guidance/   .claude-plugin/{plugin.json, icon.png}, README.md, skills/mobile-security-guidance/{SKILL.md, references/, scripts/sg.mjs, data/, evals/}
+  web-security-guidance/      .claude-plugin/{plugin.json, icon.png}, README.md, skills/web-security-guidance/{SKILL.md, references/, scripts/sg.mjs, data/, evals/}
 sources.lock.json             the upstream revisions both indexes are built from
 shared/sg.mjs                 the CLI, copied into each plugin by scripts/sync-shared.mjs
 scripts/                      lock.mjs, fetch-sources.sh, build-index.mjs, index-diff.mjs, evals.mjs, sync-shared.mjs, release.mjs
