@@ -2,7 +2,7 @@
 
 Native (Win32, .NET, Cocoa, GTK/Qt, JVM) and web-based (Electron, Tauri, WebView2, Qt WebEngine) clients.
 
-OWASP's desktop standard is **TCASVS** (Thick Client Application Security Verification Standard). It is an OWASP Incubator project in the ASVS 5.0 format: six chapters, 132 requirements, levels L1 to L3. Its ids carry a `TCASVS-` prefix here so they don't collide with ASVS (`TCASVS-3.3.1` is not `ASVS-3.3.1`).
+OWASP's desktop standard is **TCASVS** (Thick Client Application Security Verification Standard). It is an OWASP Incubator project in the ASVS 5.0 format: six chapters, 136 requirements, levels L1 to L3. Its ids carry a `TCASVS-` prefix here so they don't collide with ASVS (`TCASVS-3.3.1` is not `ASVS-3.3.1`).
 
 ```sh
 node scripts/sg.mjs checklist desktop --level 2                    # TCASVS chapters + the ASVS chapters for the UI/web layer

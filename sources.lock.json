@@ -28,8 +28,8 @@
     "tcasvs": {
       "repo": "OWASP/TCASVS",
       "track": "tag",
-      "ref": "v5.0.2",
-      "commit": "9c05d7ae8d7a5934688f8e396444c9e0b25a2074"
+      "ref": "v5.0.6",
+      "commit": "8cb435fdabf06e04ab8bb6a60655c87532b27934"
     },
     "wstg": {
       "repo": "OWASP/wstg",

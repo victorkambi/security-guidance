@@ -125,8 +125,8 @@ MASTG covers Android and iOS only. For desktop apps on Windows, macOS and Linux,
 Each release of these plugins maps to one set of upstream revisions. `node scripts/sg.mjs info` prints it, for example:
 
 ```
-Upstream: MASTG master@6ebc1aa · MASVS v2.1.0 (8e133d0) · MASWE v1.0.0 (308b82b)
-Upstream: ASVS v5.0.0_release (5cf9b03) · TCASVS v5.0.2 (9c05d7a) · WSTG master@e89dbd9 · CWE 5.0
+Upstream: MASTG master@eecafad · MASVS v2.1.0 (8e133d0) · MASWE v1.0.0 (308b82b)
+Upstream: ASVS v5.0.0_release (5cf9b03) · TCASVS v5.0.6 (8cb435f) · WSTG master@e89dbd9 · CWE 5.0
 ```
 
 | Source | Tracks | Why |
