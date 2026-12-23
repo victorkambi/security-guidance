@@ -45,5 +45,6 @@ export const NOTES = {
   maswe: ['adopting a new MASWE release needs a compatible MASTG revision: rebuild and run npm test before committing.'],
   masvs: ['MASWE weaknesses map to MASVS control ids: check test/index.test.mjs "mobile: graph links" after a bump.'],
   asvs: ['ASVS 5.0 publishes no CWE column; the CWE links come from 5.0/mappings (v5.0.be ids). A new release may drop or rename that file.'],
+  tcasvs: ['the CWE links come from 5.0/mappings/mapping_tasvs_to_tcasvs_*.yml. A new release may drop, rename or renumber it: run npm test and review TCASVS_CWE_SUGGESTED in scripts/build-index.mjs.'],
   wstg: ['master is the unreleased v5 draft and renumbers tests: adopt the new ids once, from the v5.0 release (docs/UPSTREAM.md).'],
 };

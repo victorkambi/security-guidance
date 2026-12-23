@@ -358,7 +358,7 @@ function indexCwe(file) {
 /** Offline fallback: the CWE entries and details from the current web index. */
 function reuseCwe() {
   const prev = JSON.parse(readFileSync(join(OUT.web, 'index.json'), 'utf8'));
-  for (const e of prev.entries) if (e.kind === 'cwe') add({ ...e, asvs: undefined, wstg: undefined });
+  for (const e of prev.entries) if (e.kind === 'cwe') add({ ...e, asvs: undefined, tcasvs: undefined, wstg: undefined });
   console.warn(`cwe: ${SRC}/cwe/cwec.xml missing; reusing CWE ${prev.sources.cwe.version} from the current index`);
   return { version: prev.sources.cwe.version, date: prev.sources.cwe.committed, schema: prev.sources.cwe.schema, details: JSON.parse(readFileSync(join(OUT.web, 'cwe.json'), 'utf8')) };
 }
@@ -380,6 +380,39 @@ function asvsCweMap(root) {
   }
   return out;
 }
+
+// TCASVS publishes its CWE ids in the TASVS -> TCASVS migration file, not in the
+// requirement tables. A requirement built from two TASVS ones is listed twice; the
+// entry that moved in from another chapter goes last, because the other one is
+// about the requirement itself.
+function tcasvsCweMap(root) {
+  const dir = join(root, '5.0', 'mappings');
+  const file = existsSync(dir) && readdirSync(dir).find((f) => /^mapping_tasvs_to_tcasvs_.*\.yml$/.test(f));
+  if (!file) {
+    console.error(`tcasvs: no mapping_tasvs_to_tcasvs_*.yml in ${dir}: check where this TCASVS revision keeps its CWE mapping`);
+    process.exit(1);
+  }
+  const rows = [];
+  for (const block of readFileSync(join(dir, file), 'utf8').split(/\n(?=\S)/)) {
+    const field = (k) => (block.match(new RegExp(`^  ${k}:\\s*(\\S+)\\s*$`, 'm')) ?? [])[1];
+    const id = (field('tcasvs-id') ?? '').match(/^V(\d+\.\d+\.\d+)$/);
+    if (id && /^\d+$/.test(field('cwe') ?? '')) rows.push({ id: `TCASVS-${id[1]}`, cwe: `CWE-${field('cwe')}`, moved: field('action') === 'move' });
+  }
+  const out = new Map();
+  for (const r of rows.sort((a, b) => a.moved - b.moved)) out.set(r.id, [...new Set([...(out.get(r.id) ?? []), r.cwe])]);
+  return out;
+}
+
+// Four TCASVS requirements name a CWE that can't be cited: three CWE categories
+// (265, 310, 320), which are not weaknesses, and the deprecated CWE-377, for which
+// MITRE names no replacement. These are this project's picks, not TCASVS's, and
+// `trace` marks them so. TCASVS-5.1.1 (a key management policy, CWE-320) has none:
+// no current weakness describes a missing policy.
+const TCASVS_CWE_SUGGESTED = {
+  'TCASVS-2.4.6': ['CWE-653'], // CWE-265: sandboxing is isolation between privilege levels
+  'TCASVS-3.5.2': ['CWE-379'], // CWE-377: its child for temporary files in shared directories
+  'TCASVS-5.2.1': ['CWE-636'], // CWE-310: "fail securely"; TCASVS uses CWE-636 for 6.5.2
+};
 
 // No official ASVS <-> WSTG mapping exists. This is a curated chapter-level map
 // so `trace` can point from a requirement to the WSTG category that tests it.
@@ -422,6 +455,7 @@ function link() {
     if (e.kind === 'weakness') e.masvs_v2?.forEach((c) => push(c, 'maswe', e.id));
     if (e.kind === 'asvs-requirement') e.cwe?.forEach((c) => push(c, 'asvs', e.id));
     if (e.kind === 'wstg-test') e.cwe?.forEach((c) => push(c, 'wstg', e.id));
+    if (e.kind === 'tcasvs-requirement') e.cwe?.forEach((c) => push(c, 'tcasvs', e.id));
   }
   // Tests inherit their MASVS controls from their weaknesses.
   for (const e of entries) {
@@ -432,8 +466,11 @@ function link() {
     // Drop CWE links that point outside the weakness catalog (categories, views,
     // ids MITRE never published). Deprecated weaknesses stay: they are indexed as
     // stubs that name their replacements.
-    if (e.kind === 'wstg-test' || e.kind === 'asvs-requirement') {
+    if (e.kind === 'wstg-test' || e.kind === 'asvs-requirement' || e.kind === 'tcasvs-requirement') {
       if (e.cwe) {
+        // Keep what TCASVS said, so `trace` can explain why it shows no official CWE.
+        const outside = e.cwe.filter((c) => !byId.has(c));
+        if (e.kind === 'tcasvs-requirement' && outside.length) e.cwe_dropped = outside;
         for (const c of e.cwe) if (!byId.has(c)) DROPPED.add(`${e.id} -> ${c}`);
         e.cwe = e.cwe.filter((c) => byId.has(c));
       }
@@ -442,7 +479,7 @@ function link() {
     // MITRE sometimes suggests a category as the replacement; keep weakness ids only.
     if (e.replaced_by) e.replaced_by = e.replaced_by.filter((c) => byId.has(c));
     if (e.replaced_by && !e.replaced_by.length) delete e.replaced_by;
-    for (const f of ['tests', 'demos', 'maswe', 'asvs', 'wstg']) if (e[f]) e[f].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    for (const f of ['tests', 'demos', 'maswe', 'asvs', 'tcasvs', 'wstg']) if (e[f]) e[f].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   }
 }
 
@@ -504,9 +541,10 @@ write('mobile', ['mastg', 'masvs', 'maswe'], 'Derived from OWASP MASTG, MASVS an
 entries = [];
 sources.asvs.version = indexAsvs(join(SRC, REPOS.asvs.dir));
 sources.tcasvs.version = indexTcasvs(join(SRC, REPOS.tcasvs.dir));
-const cweMap = asvsCweMap(join(SRC, REPOS.asvs.dir));
+const cweMap = new Map([...asvsCweMap(join(SRC, REPOS.asvs.dir)), ...tcasvsCweMap(join(SRC, REPOS.tcasvs.dir))]);
 for (const e of entries) {
-  if (e.kind === 'asvs-requirement' && cweMap.has(e.id)) e.cwe = cweMap.get(e.id);
+  if (cweMap.has(e.id)) e.cwe = cweMap.get(e.id);
+  if (TCASVS_CWE_SUGGESTED[e.id]) e.cwe_suggested = TCASVS_CWE_SUGGESTED[e.id];
   if (e.kind === 'asvs-chapter') e.wstg_categories = ASVS_TO_WSTG[e.chapter];
 }
 indexWstg(join(SRC, REPOS.wstg.dir));

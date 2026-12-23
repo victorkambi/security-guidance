@@ -195,6 +195,22 @@ test('web: ASVS/CWE/WSTG links resolve; deprecated CWEs in mappings name a repla
   for (const r of web.entries.filter((x) => x.kind === 'asvs-requirement')) for (const c of r.cwe ?? []) assert.ok(byId.get(c).asvs?.includes(r.id), `${c}.asvs lacks ${r.id}`);
 });
 
+test('web: every TCASVS requirement carries its published CWE, or says why not', () => {
+  const byId = new Map(web.entries.map((e) => [e.id, e]));
+  const reqs = web.entries.filter((e) => e.kind === 'tcasvs-requirement');
+  assert.deepEqual(reqs.filter((r) => !r.cwe && !r.cwe_dropped).map((r) => r.id), [], 'missing from the TCASVS mapping file');
+  const live = (c) => byId.get(c)?.kind === 'cwe' && byId.get(c).status !== 'deprecated';
+  for (const r of reqs) {
+    for (const c of r.cwe ?? []) assert.ok(byId.get(c)?.tcasvs?.includes(r.id), `${c}.tcasvs lacks ${r.id}`);
+    for (const c of r.cwe_suggested ?? []) assert.ok(live(c), `${r.id}: suggested ${c} is not a current weakness`);
+    // A suggestion only stands in for a link that can't be cited.
+    if (r.cwe_suggested) assert.ok(!r.cwe?.some(live), `${r.id}: TCASVS now maps it to a current CWE, remove the suggestion`);
+  }
+  // Requirements with no citable CWE upstream. A change here needs a look at TCASVS_CWE_SUGGESTED.
+  assert.deepEqual(reqs.filter((r) => !r.cwe?.some(live)).map((r) => r.id), ['TCASVS-2.4.6', 'TCASVS-3.5.2', 'TCASVS-5.1.1', 'TCASVS-5.2.1']);
+  assert.deepEqual(byId.get('TCASVS-3.2.1').cwe, ['CWE-798', 'CWE-200']);
+});
+
 test('mobile -> web: MASWE CWE ids exist in the CWE catalog', () => {
   const cwe = new Map(web.entries.filter((e) => e.kind === 'cwe').map((e) => [e.id, e]));
   for (const w of mobile.entries.filter((e) => e.kind === 'weakness')) {
@@ -210,7 +226,6 @@ test('TCASVS ids stay isolated from ASVS ids', () => {
   for (const e of web.entries.filter((x) => x.kind.startsWith('tcasvs'))) {
     assert.ok(!asvs.has(e.id.replace(/^TC/, '')) || e.id.startsWith('TCASVS-'), e.id);
     assert.equal(e.src, 'tcasvs');
-    assert.equal(e.cwe, undefined, `${e.id}: the index carries no TCASVS-to-CWE links`);
   }
   for (const e of web.entries.filter((x) => x.kind.startsWith('asvs'))) assert.ok(!e.id.startsWith('TCASVS'), e.id);
 });

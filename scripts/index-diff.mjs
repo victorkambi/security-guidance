@@ -25,7 +25,7 @@ const against = flag('against') ?? 'HEAD';
 const md = !!flag('markdown');
 const breakingFlag = !!flag('breaking');
 let breaking = 0;
-const LINKS = ['cwe', 'asvs', 'wstg', 'maswe', 'masvs_v2', 'tests', 'best', 'demos', 'replaced_by'];
+const LINKS = ['cwe', 'asvs', 'tcasvs', 'wstg', 'maswe', 'masvs_v2', 'tests', 'best', 'demos', 'replaced_by'];
 
 const fromGit = (file) => {
   try {
