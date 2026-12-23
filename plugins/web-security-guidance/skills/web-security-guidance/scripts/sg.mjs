@@ -663,7 +663,7 @@ function cmdTrace() {
     const mark = (list, nearList) => [...list.map((x) => `  ${short(x.id)}`), ...nearList.map((x) => `  ${short(x.id)}  ~related by search`)];
     const block = (label, lines) => `${label}:\n${lines.length ? lines.join('\n') : '  (none found)'}`;
     if (e.kind === 'tcasvs-requirement' || e.kind === 'tcasvs-chapter') {
-      // TCASVS has no upstream CWE mapping and no testing guide: everything past
+      // The index has no TCASVS-to-CWE links and TCASVS has no testing guide: everything past
       // the requirement itself is a search suggestion.
       const reqs = e.kind === 'tcasvs-requirement' ? [e] : ENTRIES.filter((r) => r.kind === 'tcasvs-requirement' && r.chapter === e.chapter).slice(0, 8);
       const cweNear = near('cwe', 3, new Set());
@@ -673,7 +673,7 @@ function cmdTrace() {
         block('Weakness (CWE)', mark([], cweNear)),
         block('Web/UI layer (ASVS)', mark([], asvsNear)),
         `Test: TCASVS has no testing guide; its requirement text is the acceptance criterion. For local storage, crypto, IPC and integrity, the closest test procedures are MASTG tests in ${OTHER} (search "<topic>" --platform desktop).`,
-        `Fix: ${cweNear.length ? `get ${cweNear.map((c) => c.id).join(',')} for MITRE's potential mitigations; ` : ''}TCASVS publishes no CWE mapping, so the "~related by search" links are suggestions: check them.`,
+        `Fix: ${cweNear.length ? `get ${cweNear.map((c) => c.id).join(',')} for MITRE's potential mitigations; ` : ''}this index does not carry the CWE mapping TCASVS publishes, so the "~related by search" links are suggestions: check them.`,
       );
       return console.log(blocks.join('\n'));
     }

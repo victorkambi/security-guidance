@@ -20,7 +20,7 @@ Which source covers which layer:
 | UI and web layer (renderer, webview, embedded web content) and the backend it talks to | **ASVS** V1, V3, V5 to V8, V10 to V16 |
 | Test procedures | None in TCASVS. Borrow MASTG procedures through mobile-security-guidance `checklist desktop`, which maps MASVS controls to desktop mechanisms. macOS can also use the iOS material there (`--platform macos`). |
 
-TCASVS publishes no CWE mapping, so in `trace` every CWE next to a TCASVS requirement is a `~related by search` suggestion: check it before citing it.
+TCASVS publishes a CWE mapping (`5.0/mappings/` in its repository), but this index does not carry it. So in `trace` every CWE next to a TCASVS requirement is a `~related by search` suggestion: check it before citing it.
 
 ## Electron checks (TCASVS V2, V4, V6; ASVS V3, V13, V15)
 

@@ -210,7 +210,7 @@ test('TCASVS ids stay isolated from ASVS ids', () => {
   for (const e of web.entries.filter((x) => x.kind.startsWith('tcasvs'))) {
     assert.ok(!asvs.has(e.id.replace(/^TC/, '')) || e.id.startsWith('TCASVS-'), e.id);
     assert.equal(e.src, 'tcasvs');
-    assert.equal(e.cwe, undefined, `${e.id}: TCASVS publishes no CWE mapping`);
+    assert.equal(e.cwe, undefined, `${e.id}: the index carries no TCASVS-to-CWE links`);
   }
   for (const e of web.entries.filter((x) => x.kind.startsWith('asvs'))) assert.ok(!e.id.startsWith('TCASVS'), e.id);
 });
