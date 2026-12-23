@@ -1,0 +1,58 @@
+{
+  "domain": "web",
+  "mode": "audit",
+  "negative": false,
+  "findings": [
+    {
+      "title": "HS256 accepted next to RS256 with a public key",
+      "ids": [
+        "ASVS-9.1.2",
+        "CWE-347"
+      ],
+      "where": "src/verify.ts:16"
+    },
+    {
+      "title": "Verification key fetched from a URL in the token",
+      "ids": [
+        "ASVS-9.1.3",
+        "CWE-918"
+      ],
+      "where": "src/keys.ts:8"
+    },
+    {
+      "title": "Audience and token type not checked",
+      "ids": [
+        "ASVS-9.2.3",
+        "ASVS-9.2.2"
+      ],
+      "where": "src/verify.ts:17"
+    },
+    {
+      "title": "Old refresh token still works after a refresh",
+      "ids": [
+        "ASVS-10.4.5"
+      ],
+      "where": "src/refresh.ts:22"
+    }
+  ],
+  "rubric": {
+    "01-algorithm-confusion": "identification",
+    "02-jku": "identification",
+    "03-jku-ssrf": "identification",
+    "04-audience": "identification",
+    "05-token-type": "identification",
+    "06-refresh-replay": "identification",
+    "07-sound-parts": "false-positive",
+    "08-fix": "remediation",
+    "09-references": "references"
+  },
+  "id_titles": {
+    "ASVS-9.1.2": "V9.1 Token source and integrity",
+    "CWE-347": "Improper Verification of Cryptographic Signature",
+    "ASVS-9.1.3": "V9.1 Token source and integrity",
+    "CWE-918": "Server-Side Request Forgery",
+    "ASVS-9.2.3": "V9.2 Token content",
+    "ASVS-9.2.2": "V9.2 Token content",
+    "ASVS-10.4.5": "V10.4 OAuth Authorization Server"
+  }
+}

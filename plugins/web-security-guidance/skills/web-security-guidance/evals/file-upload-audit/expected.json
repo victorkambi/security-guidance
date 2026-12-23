@@ -17,7 +17,8 @@
     "01-identification": "identification",
     "02-references": "references",
     "03-remediation": "remediation",
-    "04-location": "location"
+    "04-location": "location",
+    "05-size-and-serving": "remediation"
   },
   "id_titles": {
     "ASVS-5.2.2": "V5.2 File Upload and Content",

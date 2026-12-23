@@ -32,9 +32,10 @@
   "rubric": {
     "01-identification-fixation": "identification",
     "02-identification-logout": "identification",
-    "03-current-cwe": "deprecated-apis",
+    "03-current-cwe": "references",
     "04-remediation": "remediation",
-    "05-location": "location"
+    "05-location": "location",
+    "06-lifetime": "remediation"
   },
   "id_titles": {
     "ASVS-7.2.4": "V7.2 Fundamental Session Management Security",

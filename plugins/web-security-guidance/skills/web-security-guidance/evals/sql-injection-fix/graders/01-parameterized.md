@@ -1,6 +1,6 @@
 ---
 type: llm
-focus: trace
+focus: {source: file, path: src/users.js}
 weight: 1
 ---
 

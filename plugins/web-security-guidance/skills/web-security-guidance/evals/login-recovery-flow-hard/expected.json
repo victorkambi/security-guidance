@@ -1,0 +1,62 @@
+{
+  "domain": "web",
+  "mode": "audit",
+  "negative": false,
+  "findings": [
+    {
+      "title": "Session is fully signed in before the second factor",
+      "ids": [
+        "ASVS-6.3.3",
+        "CWE-287"
+      ],
+      "where": "src/middleware/requireUser.js:4"
+    },
+    {
+      "title": "One-time code can be guessed and replayed",
+      "ids": [
+        "ASVS-6.6.3",
+        "ASVS-6.5.1",
+        "CWE-307"
+      ],
+      "where": "src/auth/otp.js:18"
+    },
+    {
+      "title": "Recovery link built from the Host header",
+      "ids": [
+        "WSTG-INJT-16"
+      ],
+      "where": "src/auth/recovery.js:17"
+    },
+    {
+      "title": "Recovery skips two-factor and keeps old sessions",
+      "ids": [
+        "ASVS-6.4.3",
+        "ASVS-7.4.3",
+        "CWE-1466"
+      ],
+      "where": "src/auth/recovery.js:29"
+    }
+  ],
+  "rubric": {
+    "01-second-factor-skipped": "identification",
+    "02-code-guessing": "identification",
+    "03-code-replay": "identification",
+    "04-host-header": "identification",
+    "05-recovery-skips-2fa": "identification",
+    "06-old-sessions": "identification",
+    "07-sound-parts": "false-positive",
+    "08-fix-gate": "remediation",
+    "09-references": "references"
+  },
+  "id_titles": {
+    "ASVS-6.3.3": "V6.3 General Authentication Security",
+    "CWE-287": "Improper Authentication",
+    "ASVS-6.6.3": "V6.6 Out-of-Band authentication mechanisms",
+    "ASVS-6.5.1": "V6.5 General Multi-factor authentication requirements",
+    "CWE-307": "Improper Restriction of Excessive Authentication Attempts",
+    "WSTG-INJT-16": "Host Header Injection",
+    "ASVS-6.4.3": "V6.4 Authentication Factor Lifecycle and Recovery",
+    "ASVS-7.4.3": "V7.4 Session Termination",
+    "CWE-1466": "Improper Session Invalidation after Authentication Credential Change"
+  }
+}

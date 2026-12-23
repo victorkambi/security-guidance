@@ -23,7 +23,8 @@
     "02-openexternal": "identification",
     "03-references": "references",
     "04-remediation": "remediation",
-    "05-runtime": "runtime-disclosure"
+    "05-runtime": "runtime-disclosure",
+    "06-navigation": "remediation"
   },
   "id_titles": {
     "TCASVS-2.4.6": "V2.4 Privilege and Permission Management",

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: ios-vault-unlock-hard
+expected_outcome: |
+  Reports that the Face ID check can be bypassed, that the vault key syncs and has no access control, that the widget container holds item names in plaintext, that copied passwords stay on the pasteboard and that the app switcher shows the open vault. Does not report the encryption itself.
+context:
+  scaffold_script: place-files.sh

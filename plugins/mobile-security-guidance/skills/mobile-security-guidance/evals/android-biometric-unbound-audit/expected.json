@@ -26,7 +26,8 @@
     "02-references": "references",
     "03-remediation": "remediation",
     "04-runtime": "runtime-disclosure",
-    "05-severity": "false-positive"
+    "05-severity": "false-positive",
+    "06-fallback": "identification"
   },
   "id_titles": {
     "MASVS-AUTH-2": "The app performs local authentication securely according to the platform best practices.",

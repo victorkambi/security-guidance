@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: token-verification-hard
+expected_outcome: |
+  Reports algorithm confusion, a key URL taken from the token, missing audience and token type checks, and refresh tokens that can be replayed. Does not claim that signatures are unchecked.
+context:
+  scaffold_script: place-files.sh

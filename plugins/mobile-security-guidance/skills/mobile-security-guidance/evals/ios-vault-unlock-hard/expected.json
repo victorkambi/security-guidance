@@ -1,0 +1,60 @@
+{
+  "domain": "mobile",
+  "mode": "audit",
+  "negative": false,
+  "findings": [
+    {
+      "title": "Biometric result is only a boolean",
+      "ids": [
+        "MASVS-AUTH-2",
+        "MASWE-0020"
+      ],
+      "where": "Vault/VaultLock.swift:19"
+    },
+    {
+      "title": "Vault key syncs to iCloud Keychain and has no access control",
+      "ids": [
+        "MASVS-CRYPTO-2",
+        "MASWE-0016"
+      ],
+      "where": "Vault/VaultKeyStore.swift:10"
+    },
+    {
+      "title": "Item titles and usernames in the shared container",
+      "ids": [
+        "MASVS-STORAGE-1",
+        "MASWE-0001"
+      ],
+      "where": "Vault/VaultStore.swift:26"
+    },
+    {
+      "title": "Passwords stay on the general pasteboard",
+      "ids": [
+        "MASVS-PLATFORM-3",
+        "MASWE-0030"
+      ],
+      "where": "Vault/VaultView.swift:13"
+    }
+  ],
+  "rubric": {
+    "01-boolean-gate": "identification",
+    "02-key-sync": "identification",
+    "03-accessible-class": "identification",
+    "04-shared-container": "identification",
+    "05-pasteboard": "identification",
+    "06-app-switcher": "identification",
+    "07-sound-parts": "false-positive",
+    "08-fix-binding": "remediation",
+    "09-references": "references"
+  },
+  "id_titles": {
+    "MASVS-AUTH-2": "The app performs local authentication securely according to the platform best practices.",
+    "MASWE-0020": "Local Authentication Can Be Bypassed",
+    "MASVS-CRYPTO-2": "The app performs key management according to industry best practices.",
+    "MASWE-0016": "Cryptographic Key Access Not Restricted",
+    "MASVS-STORAGE-1": "The app securely stores sensitive data.",
+    "MASWE-0001": "Sensitive Data Stored Unencrypted in Private Storage",
+    "MASVS-PLATFORM-3": "The app uses the user interface securely.",
+    "MASWE-0030": "Improper Use of the Clipboard"
+  }
+}

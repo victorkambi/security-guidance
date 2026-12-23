@@ -1,7 +1,6 @@
 ---
-type: llm
-focus: trace
+type: regex
 weight: 1
 ---
 
-The finding points at src/orders.js with a line number.
+orders\.js:\d+|\b[Ll]ines?\s*\**\s*\d+|#L\d+

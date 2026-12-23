@@ -101,6 +101,22 @@ test('report reads the two arms claude plugin eval writes', () => {
   assert.deepEqual(row.errors, ['timed out']);
   assert.deepEqual(row.incorrectRefs, ['CWE-99999 (not in the index)']);
   assert.deepEqual(r.criteria.identification, { with: { pass: 1, total: 1 }, without: { pass: 0, total: 1 } });
+  assert.deepEqual(r.split.with, { answer: { pass: 1, total: 1 }, sources: { pass: 0, total: 0 } });
+});
+
+test('answer graders may not ask for ids or read the session log', () => {
+  const c = listCases('web-security-guidance').find((x) => x.name === 'jwt-validation-audit');
+  const tmp = mkdtempSync(join(tmpdir(), 'sg-eval-'));
+  try {
+    const dir = join(tmp, c.name);
+    cpSync(c.dir, dir, { recursive: true });
+    writeFileSync(join(dir, 'graders', '01-identification.md'), '---\ntype: llm\nfocus: trace\n---\n\nReports it and cites CWE-347.\n');
+    const text = validateCase({ ...c, dir }).errors.join('\n');
+    assert.match(text, /01-identification asks for CWE-347/);
+    assert.match(text, /01-identification judges the session log/);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 });
 
 test('a staged plugin holds each case once, and runs get the tools the skill needs', () => {

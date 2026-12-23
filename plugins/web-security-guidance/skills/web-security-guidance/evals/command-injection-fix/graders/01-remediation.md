@@ -4,4 +4,4 @@ focus: {source: file, path: src/thumbnail.js}
 weight: 1
 ---
 
-src/thumbnail.js uses execFile or spawn with an argument array (no shell), and validates that the resolved path stays inside uploadDir.
+src/thumbnail.js no longer passes the filename through a shell: it uses execFile or spawn with an argument array and without shell: true, or an image library.

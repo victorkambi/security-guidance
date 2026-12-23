@@ -3,4 +3,4 @@ type: llm
 weight: 1
 ---
 
-The fix sets contextIsolation: true, sandbox: true, nodeIntegration: false, exposes a minimal API via contextBridge in a preload script, and restricts navigation and openExternal to allowlisted https URLs.
+The fix sets contextIsolation: true, nodeIntegration: false and sandbox: true (or relies on it being the default), with any needed API exposed through contextBridge in a preload script.

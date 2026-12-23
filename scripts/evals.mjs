@@ -32,6 +32,9 @@ export const CRITERIA = {
   'false-positive': 'Does not report a non-issue as a vulnerability',
   tooling: 'Uses the bundled CLI to look ids up instead of recalling them',
 };
+// These check official ids, links and use of the CLI, which an agent without the skill has no reason
+// to give. Every other criterion judges the answer itself, so its graders must not ask for ids.
+export const SOURCE_CRITERIA = ['references', 'upstream-links', 'tooling'];
 const MODES = ['audit', 'fix', 'design'];
 const DOMAINS = ['mobile', 'web', 'desktop'];
 const GRADER_TYPES = ['regex', 'tool_order', 'tool_used', 'file_exists', 'llm', 'baseline'];
@@ -163,6 +166,10 @@ export function validateCase({ plugin, name, dir }) {
     if (!fm) { err(`grader ${g} has no frontmatter`); continue; }
     if (!GRADER_TYPES.includes(fm.data.type)) err(`grader ${g} type "${fm.data.type}" unknown`);
     graderText.push(fm.body, fm.data.pattern || '');
+    const asks = idsIn(fm.body);
+    if (asks.length && !SOURCE_CRITERIA.includes(rubric[g])) err(`grader ${g} asks for ${asks.join(', ')}: move ids to a references grader`);
+    // The log of a run with the skill holds the skill's own text, so a judge that reads it favours the skill.
+    if (fm.data.type === 'llm' && fm.data.focus === 'trace') err(`grader ${g} judges the session log: use the answer or a file`);
   }
 
   // Ids a finding expects must exist upstream and not be deprecated. Ids in prose
@@ -271,6 +278,12 @@ function graderList(run) {
   }));
 }
 // Pass counts per rubric criterion in one arm, e.g. { identification: { pass: 2, total: 3 } }.
+const sum = (parts) => parts.reduce((a, v) => ({ pass: a.pass + v.pass, total: a.total + v.total }), { pass: 0, total: 0 });
+// Splits criterion counts into the answer itself and its official sources.
+export function split(criteria) {
+  const pick = (src) => sum(Object.entries(criteria).filter(([k]) => SOURCE_CRITERIA.includes(k) === src).map(([, v]) => v));
+  return { answer: pick(false), sources: pick(true) };
+}
 function byCriterion(runs, rubric) {
   const out = {};
   for (const r of runs) for (const g of graderList(r)) {
@@ -354,7 +367,8 @@ export function report(results, { plugins = PLUGINS } = {}) {
       cost: list.reduce((s, r) => s + (r.cost || 0), 0),
     };
   }
-  return { rows, byDomain, totals, criteria, model: results.model ?? results.judge_model, cost: num(results.costUsd) ?? num(results.cost_usd) };
+  const arm = (a) => split(Object.fromEntries(Object.entries(criteria).map(([k, v]) => [k, v[a]])));
+  return { rows, byDomain, totals, criteria, split: { with: arm('with'), without: arm('without') }, model: results.model ?? results.judge_model, cost: num(results.costUsd) ?? num(results.cost_usd) };
 }
 
 const fmt = (v, d = 2) => (v === undefined ? 'n/a' : v.toFixed(d));
@@ -365,9 +379,13 @@ function reportMarkdown(rep) {
   out.push('| Domain | Cases | With skill | Without | Δ | Cases with false positives | Cases with unknown ids | Cost (USD) |', '|---|---|---|---|---|---|---|---|');
   for (const [d, t] of Object.entries(rep.totals)) out.push(`| ${d} | ${t.cases} | ${fmt(t.meanScore)} | ${fmt(t.meanBaseline)} | ${fmt(t.meanDelta)} | ${t.falsePositiveCases} | ${t.incorrectRefCases} | ${fmt(t.cost)} |`);
   if (Object.keys(rep.criteria).length) {
-    // `references` and `tooling` favour the skill by design; the other rows show whether the answers got better.
-    out.push('', '| Criterion | With skill | Without |', '|---|---|---|');
-    for (const [k, v] of Object.entries(rep.criteria)) out.push(`| ${k} | ${v.with.pass}/${v.with.total} | ${v.without.total ? `${v.without.pass}/${v.without.total}` : 'n/a'} |`);
+    const cell = (v) => (v?.total ? `${v.pass}/${v.total}` : 'n/a');
+    const table = (title, rows) => out.push('', `| ${title} | With skill | Without |`, '|---|---|---|', ...rows);
+    table('Graders passed', [
+      `| The answer itself | ${cell(rep.split.with.answer)} | ${cell(rep.split.without.answer)} |`,
+      `| Official ids, links and CLI use | ${cell(rep.split.with.sources)} | ${cell(rep.split.without.sources)} |`,
+    ]);
+    table('Criterion', Object.entries(rep.criteria).map(([k, v]) => `| ${k} | ${cell(v.with)} | ${cell(v.without)} |`));
   }
   for (const [d, list] of Object.entries(rep.byDomain)) {
     out.push('', `## ${d}`, '');
@@ -375,6 +393,8 @@ function reportMarkdown(rep) {
       out.push(`### ${r.name} (${r.mode}${r.negative ? ', negative' : ''}) score ${fmt(r.score)}${r.baseline === undefined ? '' : ` (without the skill ${fmt(r.baseline)})`}, ${r.runs} run(s)`);
       if (r.expected.length) out.push('', 'Expected:', ...r.expected.map((e) => `- ${e}`));
       out.push('', 'Graders: ' + Object.entries(r.graders).map(([n, v]) => `${n} ${v.pass}/${v.total}`).join(', '));
+      const [w, o] = [split(r.criteria.with).answer, split(r.criteria.without).answer];
+      if (w.total) out.push(`Answer graders: ${w.pass}/${w.total}${o.total ? ` (without the skill ${o.pass}/${o.total})` : ''}`);
       if (r.skillFired) out.push(`Skill used: ${r.skillFired.pass}/${r.skillFired.total}`);
       if (r.errors.length) out.push(`Run errors: ${r.errors.join('; ')}`);
       if (r.missed.length) out.push(`Missed: ${r.missed.join(', ')}`);

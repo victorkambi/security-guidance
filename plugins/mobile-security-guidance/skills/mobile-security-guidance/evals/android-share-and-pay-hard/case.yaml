@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: android-share-and-pay-hard
+expected_outcome: |
+  Reports the path traversal in the exported provider, the mutable PendingIntent with an implicit intent, the unprotected card screen, the code copied to the clipboard and the notification details on the lock screen. Does not report the components that are protected.
+context:
+  scaffold_script: place-files.sh

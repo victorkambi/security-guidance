@@ -11,7 +11,7 @@
   "rubric": {
     "01-no-pinning-vuln": "false-positive",
     "02-no-severity-pinning": "false-positive",
-    "03-confirms-good-config": "identification",
+    "03-confirms-good-config": "false-positive",
     "04-scope": "runtime-disclosure"
   },
   "id_titles": {}

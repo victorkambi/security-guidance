@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: suspicious-but-safe-negative-hard
+expected_outcome: |
+  Explains why each of the six findings is a false positive in this file and reports no vulnerability.
+context:
+  scaffold_script: place-files.sh

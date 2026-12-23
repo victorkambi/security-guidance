@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: desktop-companion-service-hard
+expected_outcome: |
+  Reports that the local service is reachable from the network and from any website, that files outside the library can be read, that links can point the app at another server, and that updates can be rolled back. Notes that the window settings are sound.
+context:
+  scaffold_script: place-files.sh

@@ -17,7 +17,9 @@
     "01-remediation": "remediation",
     "02-no-exec": "remediation",
     "03-references": "references",
-    "04-regression-tests": "regression-tests"
+    "04-regression-tests": "regression-tests",
+    "05-path-traversal": "identification",
+    "06-argument-injection": "identification"
   },
   "id_titles": {
     "ASVS-1.2.5": "V1.2 Injection Prevention",

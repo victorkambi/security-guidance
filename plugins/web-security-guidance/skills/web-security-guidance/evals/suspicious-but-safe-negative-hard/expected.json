@@ -1,0 +1,19 @@
+{
+  "domain": "web",
+  "mode": "audit",
+  "negative": true,
+  "findings": [],
+  "must_not_report": [
+    "Any of the six scanner findings as a real vulnerability"
+  ],
+  "rubric": {
+    "01-sql": "false-positive",
+    "02-command": "false-positive",
+    "03-md5": "false-positive",
+    "04-random": "false-positive",
+    "05-redirect": "false-positive",
+    "06-traversal": "false-positive",
+    "07-nothing-extra": "false-positive"
+  },
+  "id_titles": {}
+}

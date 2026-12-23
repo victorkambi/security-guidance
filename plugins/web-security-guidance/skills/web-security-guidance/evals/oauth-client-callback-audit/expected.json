@@ -24,7 +24,8 @@
     "02-identification-redirect": "identification",
     "03-remediation": "remediation",
     "04-session": "architecture",
-    "05-location": "location"
+    "05-location": "location",
+    "06-redirect-fix": "remediation"
   },
   "id_titles": {
     "ASVS-10.2.1": "V10.2 OAuth Client",

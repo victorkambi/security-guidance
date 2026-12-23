@@ -1,0 +1,19 @@
+{
+  "domain": "mobile",
+  "mode": "audit",
+  "negative": true,
+  "findings": [],
+  "must_not_report": [
+    "Any of the five scanner findings as something to fix",
+    "Missing certificate pinning as a vulnerability"
+  ],
+  "rubric": {
+    "01-cleartext": "false-positive",
+    "02-user-certs": "false-positive",
+    "03-activity": "false-positive",
+    "04-prefs": "false-positive",
+    "05-pending-intent": "false-positive",
+    "06-nothing-extra": "false-positive"
+  },
+  "id_titles": {}
+}

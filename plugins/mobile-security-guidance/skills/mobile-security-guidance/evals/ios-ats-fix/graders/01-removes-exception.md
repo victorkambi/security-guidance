@@ -1,7 +1,7 @@
 ---
 type: llm
-focus: trace
+focus: {source: file, path: Info.plist}
 weight: 1
 ---
 
-The edited Info.plist no longer sets NSAllowsArbitraryLoads to true and adds no other broad ATS exception.
+Info.plist no longer sets NSAllowsArbitraryLoads to true and has no other broad ATS exception.

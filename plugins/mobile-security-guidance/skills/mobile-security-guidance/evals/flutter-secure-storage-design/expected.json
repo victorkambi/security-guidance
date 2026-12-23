@@ -7,7 +7,7 @@
     "01-architecture": "architecture",
     "02-references": "references",
     "03-platform-details": "remediation",
-    "04-decision-record": "verification",
+    "04-decision-record": "references",
     "05-no-deprecated": "deprecated-apis"
   },
   "id_titles": {}

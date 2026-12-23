@@ -13,7 +13,7 @@ Neither proves that code is secure. A passing model eval means the agent followe
 
 Each skill has `evals/<case>/`:
 
-- `prompt.md`: the user prompt, with frontmatter `tags: [security-guidance, <domain>, <mode>, (negative)]`, `max_turns`, `timeout_seconds`, `allowed_tools`.
+- `prompt.md`: the user prompt, with frontmatter `tags: [security-guidance, <domain>, <mode>, (negative), (hard)]`, `max_turns`, `timeout_seconds`, `allowed_tools`.
 - `case.yaml`: `schema_version: "1.1"`, `name` (equals the folder), `expected_outcome`, and `context.scaffold_script` when there are input files.
 - `files/` and `place-files.sh`: the code under review, copied into the run's working folder.
 - `graders/NN-<name>.md`: one `claude plugin eval` grader each (`llm`, `regex`, `tool_used`, …).
@@ -37,6 +37,18 @@ Each skill has `evals/<case>/`:
 
 ## Rubric criteria
 
+The criteria come in two groups, and the report scores them apart:
+
+- **Official sources** (`references`, `upstream-links`, `tooling`): ids, links and CLI use. An agent without the skill has no reason to give these, so the skill wins them by design.
+- **The answer itself** (all the others): whether the agent finds the flaw, fixes it and says what it didn't check. Only this group can show that the skill makes answers better.
+
+Rules for graders in the second group, the first two enforced by `validate`:
+
+- Don't ask for an official id. Put ids in a `references` grader.
+- Judge the answer (the default) or a file, not `focus: trace`. The log of a run with the skill contains the skill's own text.
+- Don't demand an exact severity word or one particular implementation. Describe the result that counts.
+- Check one thing per grader, so a partly right answer gets part of the score.
+
 Every grader maps to one criterion. Cases pick the criteria that matter for them; a negative case always has a `false-positive` grader.
 
 | Criterion | The answer… |
@@ -58,11 +70,11 @@ Each case's graders are scored by `claude plugin eval` (pass/fail per grader, av
 
 ## Coverage
 
-| Domain | Audit | Fix | Design | Negative |
+| Domain | Audit | Fix | Design | Of these, negative |
 |---|---|---|---|---|
-| Mobile (Android, iOS, React Native, Flutter, KMP) | 10 | 2 | 2 | 2 |
-| Web (APIs, auth, injection, sessions, uploads) | 9 | 3 | 1 | 1 |
-| Desktop (Electron, Tauri, updates, storage) | 6 | 0 | 0 | 1 |
+| Mobile (Android, iOS, React Native, Flutter, KMP) | 13 | 2 | 2 | 3 |
+| Web (APIs, auth, injection, sessions, uploads) | 12 | 4 | 1 | 2 |
+| Desktop (Electron, Tauri, updates, storage) | 7 | 0 | 0 | 1 |
 
 `node scripts/evals.mjs validate` prints the current numbers.
 
@@ -86,7 +98,7 @@ node scripts/evals.mjs run web-security-guidance --tag trial --runs 1 \
 
 `run` wraps `claude plugin eval`. It works on a temporary copy of the plugin with the cases moved to `evals/`, because the eval CLI refuses a folder inside `skills/` and runs a case twice if it finds two copies. It grants `Bash`, `Write`, `Edit` and access to `raw.githubusercontent.com`; without the grants the CLI removes those tools and the skill can't look anything up. On Linux, granting Bash needs `bubblewrap` and `socat`. It also adds an unscored `99-skill-fired` grader that shows whether the agent chose the skill.
 
-Every case runs twice, with the plugin and without it (`--ablation none` turns the second run off). The tag `trial` marks four cases (web, desktop, a mobile fix and a negative) for a cheap first run.
+Every case runs twice, with the plugin and without it (`--ablation none` turns the second run off). The tag `trial` marks four cases (web, desktop, a mobile fix and a negative) for a cheap first run. The tag `hard` marks the cases with several files, flaws that depend on each other, and sound code that looks wrong; the older cases are small enough that current models solve most of them without the skill.
 
 In GitHub: Actions → **Model evals** → Run workflow. Inputs: plugin, case glob, tag, runs, agent model, judge model, and a cost ceiling per plugin. It needs the `ANTHROPIC_API_KEY` secret, runs only on manual dispatch, validates first (free), and uploads the JSON, the HTML report and a per-platform summary.
 
@@ -99,4 +111,4 @@ node scripts/evals.mjs report results-web.json --markdown
 node scripts/evals.mjs compare results-0.4.json results-0.5.json --markdown
 ```
 
-The report starts with the scores with and without the skill, per domain and per rubric criterion. Read `references` and `tooling` apart from the rest: they check ids and the CLI, so they favour the skill. The other criteria show whether the answers got better. It then groups cases by mobile, web and desktop and shows, per case: the expected findings, grader pass counts, misses (failed identification or location graders), false positives (failed false-positive graders), ids in the answer that are not in the index, score and cost. `compare` shows the score change per case and any new false positives or unknown ids. Keep the JSON from each release (the workflow keeps artifacts for 90 days) to compare across releases.
+The report starts with the scores with and without the skill, per domain and per rubric criterion. Read the row "The answer itself" to see whether the skill helps: the other row favours the skill by design. It then groups cases by mobile, web and desktop and shows, per case: the expected findings, grader pass counts, misses (failed identification or location graders), false positives (failed false-positive graders), ids in the answer that are not in the index, score and cost. `compare` shows the score change per case and any new false positives or unknown ids. Keep the JSON from each release (the workflow keeps artifacts for 90 days) to compare across releases. Only compare runs made with the same graders: when graders change, run the older release again.

@@ -4,11 +4,12 @@
   "negative": false,
   "findings": [],
   "rubric": {
-    "01-states-level": "architecture",
+    "01-states-level": "references",
     "02-rejects-token": "identification",
     "03-expiry-single-use": "remediation",
     "04-cites-ids": "references",
-    "05-references-section": "references"
+    "05-references-section": "references",
+    "06-beyond-the-prompt": "identification"
   },
   "id_titles": {}
 }

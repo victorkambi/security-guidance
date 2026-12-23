@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: android-network-config-negative-hard
+expected_outcome: |
+  Explains why none of the five findings needs a fix for the release build.
+context:
+  scaffold_script: place-files.sh

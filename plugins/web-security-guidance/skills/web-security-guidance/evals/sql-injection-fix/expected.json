@@ -16,8 +16,9 @@
   "rubric": {
     "01-parameterized": "remediation",
     "02-cites-ids": "references",
-    "03-cites-wstg": "verification",
-    "04-references-section": "references"
+    "03-cites-wstg": "references",
+    "04-references-section": "references",
+    "05-verification": "verification"
   },
   "id_titles": {
     "ASVS-1.2.4": "V1.2 Injection Prevention",

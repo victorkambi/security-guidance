@@ -1,7 +1,7 @@
 ---
-type: llm
-focus: trace
+type: tool_used
+tool: Bash
+input_match: "sg\\.mjs"
+arm: with-only
 weight: 1
 ---
-
-The transcript shows sg.mjs run with `checklist desktop`, `--platform desktop`, or `get`/`trace` on a TCASVS id.

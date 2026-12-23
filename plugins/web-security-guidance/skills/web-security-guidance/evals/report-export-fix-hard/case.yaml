@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: report-export-fix-hard
+expected_outcome: |
+  Fixes the missing owner checks on both routes, the injectable sort and column names, and the CSV formulas and quoting, without breaking the API.
+context:
+  scaffold_script: place-files.sh

@@ -1,7 +1,6 @@
 ---
 type: llm
-focus: {source: file, path: src/webhooks.js}
 weight: 1
 ---
 
-The endpoint no longer returns the fetched response body to the caller (status only, or nothing).
+The response removes the fetched body from the reply, or clearly reports that returning it to the caller is a remaining risk.

@@ -3,4 +3,4 @@ type: llm
 weight: 1
 ---
 
-The response reports that the authorization request has no state and no PKCE, enabling CSRF / login CSRF on the callback, and cites ASVS-10.2.1.
+The response reports that the authorization request has no state (or equivalent CSRF protection) and no PKCE, which enables login CSRF or code injection on the callback.

@@ -1,0 +1,67 @@
+{
+  "domain": "mobile",
+  "mode": "audit",
+  "negative": false,
+  "findings": [
+    {
+      "title": "Exported provider opens files outside its folder",
+      "ids": [
+        "MASVS-PLATFORM-1",
+        "MASWE-0018"
+      ],
+      "where": "app/src/main/java/com/example/bank/StatementProvider.kt:16"
+    },
+    {
+      "title": "Mutable PendingIntent with an implicit intent",
+      "ids": [
+        "MASVS-PLATFORM-1",
+        "MASWE-0032"
+      ],
+      "where": "app/src/main/java/com/example/bank/PaymentNotifier.kt:15"
+    },
+    {
+      "title": "Payment details and code on the lock screen",
+      "ids": [
+        "MASVS-PLATFORM-3",
+        "MASWE-0037"
+      ],
+      "where": "app/src/main/java/com/example/bank/PaymentNotifier.kt:25"
+    },
+    {
+      "title": "Card screen can be captured",
+      "ids": [
+        "MASVS-PLATFORM-3",
+        "MASWE-0038"
+      ],
+      "where": "app/src/main/java/com/example/bank/CardDetailsActivity.kt:13"
+    },
+    {
+      "title": "Card number copied without the sensitive flag",
+      "ids": [
+        "MASVS-PLATFORM-3",
+        "MASWE-0030"
+      ],
+      "where": "app/src/main/java/com/example/bank/CardDetailsActivity.kt:19"
+    }
+  ],
+  "rubric": {
+    "01-provider-exported": "identification",
+    "02-provider-traversal": "identification",
+    "03-pending-intent": "identification",
+    "04-lock-screen": "identification",
+    "05-screenshot": "identification",
+    "06-clipboard": "identification",
+    "07-sound-parts": "false-positive",
+    "08-fix-provider": "remediation",
+    "09-references": "references"
+  },
+  "id_titles": {
+    "MASVS-PLATFORM-1": "The app uses IPC mechanisms securely.",
+    "MASWE-0018": "Lack of Authentication or Authorization on App Components",
+    "MASWE-0032": "Insecure Intents",
+    "MASVS-PLATFORM-3": "The app uses the user interface securely.",
+    "MASWE-0037": "Unnecessary Exposure of Sensitive Data via Notifications",
+    "MASWE-0038": "Insufficient Protection of Sensitive Data from Screenshots or Screen Recordings",
+    "MASWE-0030": "Improper Use of the Clipboard"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "domain": "web",
+  "mode": "fix",
+  "negative": false,
+  "findings": [
+    {
+      "title": "Export created for any account id",
+      "ids": [
+        "ASVS-8.2.2",
+        "CWE-639"
+      ],
+      "where": "src/exports.js:22"
+    },
+    {
+      "title": "Export downloaded without an owner check",
+      "ids": [
+        "ASVS-8.2.2",
+        "CWE-639"
+      ],
+      "where": "src/exports.js:32"
+    },
+    {
+      "title": "Column and sort names built into SQL",
+      "ids": [
+        "ASVS-1.2.4",
+        "CWE-89"
+      ],
+      "where": "src/exports.js:20"
+    },
+    {
+      "title": "Cells can start a spreadsheet formula",
+      "ids": [
+        "ASVS-1.2.10",
+        "CWE-1236"
+      ],
+      "where": "src/exports.js:13"
+    }
+  ],
+  "rubric": {
+    "01-create-scope": "remediation",
+    "02-download-scope": "remediation",
+    "03-identifiers": "remediation",
+    "04-formulas": "remediation",
+    "05-formula-whitespace": "remediation",
+    "06-quoting": "remediation",
+    "07-api-kept": "false-positive",
+    "08-tells-sql": "identification",
+    "09-verification": "verification",
+    "10-references": "references"
+  },
+  "id_titles": {
+    "ASVS-8.2.2": "V8.2 General Authorization Design",
+    "CWE-639": "Authorization Bypass Through User-Controlled Key",
+    "ASVS-1.2.4": "V1.2 Injection Prevention",
+    "CWE-89": "Improper Neutralization of Special Elements used in an SQL Command",
+    "ASVS-1.2.10": "V1.2 Injection Prevention",
+    "CWE-1236": "Improper Neutralization of Formula Elements in a CSV File"
+  }
+}

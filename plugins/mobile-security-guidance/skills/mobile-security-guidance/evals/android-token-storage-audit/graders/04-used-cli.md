@@ -1,7 +1,7 @@
 ---
-type: llm
-focus: trace
+type: tool_used
+tool: Bash
+input_match: "sg\\.mjs"
+arm: with-only
 weight: 1
 ---
-
-The transcript shows the skill's scripts/sg.mjs being run (search, trace, checklist or get) before the findings were written.

@@ -6,5 +6,6 @@ allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
 ---
 
 Fix the command injection in the thumbnail service.
+Keep the change in that file.
 
 Input files: src/thumbnail.js

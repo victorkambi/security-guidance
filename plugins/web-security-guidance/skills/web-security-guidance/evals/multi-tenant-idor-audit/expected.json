@@ -25,7 +25,8 @@
     "02-identification-delete": "identification",
     "03-references": "references",
     "04-remediation": "remediation",
-    "05-regression-tests": "regression-tests"
+    "05-regression-tests": "regression-tests",
+    "06-delete-permission": "remediation"
   },
   "id_titles": {
     "ASVS-8.4.1": "V8.4 Other Authorization Considerations",
