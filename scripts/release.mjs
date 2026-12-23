@@ -381,8 +381,9 @@ if (isMain) {
       if (cmpSemver(v, cur) <= 0) die(`${v} is not newer than ${cur}`);
       const entry = releaseNotes({ to: 'HEAD', version: v });
       setVersions(v);
+      execFileSync(process.execPath, [fileURLToPath(new URL('./build-directory.mjs', import.meta.url))], { stdio: 'inherit' });
       writeFileSync(CHANGELOG, upsertEntry(existsSync(CHANGELOG) ? readFileSync(CHANGELOG, 'utf8') : '', v, entry));
-      console.log(`version ${cur} -> ${v} in ${PLUGINS.length} plugin manifests; CHANGELOG.md updated.\nReview, then: git commit -am "chore: release ${v}" && git tag -s v${v} -m v${v}`);
+      console.log(`version ${cur} -> ${v} in ${PLUGINS.length} plugin manifests and directory/; CHANGELOG.md updated.\nReview, then: git commit -am "chore: release ${v}" && git tag -s v${v} -m v${v}`);
       break;
     }
     case 'changelog': {

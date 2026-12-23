@@ -8,9 +8,9 @@
   "scripts": {
     "lock": "node scripts/lock.mjs status",
     "sources": "bash scripts/fetch-sources.sh sources",
-    "build": "node scripts/build-index.mjs --src sources && node scripts/sync-shared.mjs",
-    "sync": "node scripts/sync-shared.mjs",
-    "test": "node scripts/sync-shared.mjs --check && node --test test/*.test.mjs",
+    "build": "node scripts/build-index.mjs --src sources && node scripts/sync-shared.mjs && node scripts/build-directory.mjs",
+    "sync": "node scripts/sync-shared.mjs && node scripts/build-directory.mjs",
+    "test": "node scripts/sync-shared.mjs --check && node scripts/build-directory.mjs --check && node --test test/*.test.mjs",
     "release:notes": "node scripts/release.mjs notes",
     "release:bump": "node scripts/release.mjs bump"
   }

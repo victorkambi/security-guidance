@@ -11,6 +11,8 @@ A release is a signed tag `vX.Y.Z` on `main`. Pushing it runs [`.github/workflow
 | GitHub release | the tag | Notes, two skill zips without `evals/`, `SHA256SUMS`. |
 | `<plugin>--v<version>` tags | pushed by you with the release tag (the workflow warns when they are missing; its token cannot create refs that contain workflow files) | Claude Code resolves other plugins' dependency ranges against them. |
 
+`directory/` holds a generated edition of both plugins without scripts, for Anthropic's plugin directory. It is submitted there by hand and is not in the marketplace, the release zips or `skills.sh.json`. The directory follows `main`, so keep "Auto-publish passing versions" off in the portal: with it on, each weekly refresh commit can go live there without a release. After a release, select **Publish** on each plugin's page.
+
 There is no npm package. Both installers read GitHub directly, and `get` fetches OWASP pages from GitHub at runtime anyway, so an npm copy would add a registry, a token and a second thing to keep in sync without changing what users get. Reconsider if the page text is ever bundled for offline use, or if a standalone `npx` CLI for people (not agents) becomes a goal.
 
 ## Version rule
@@ -23,7 +25,7 @@ The version lives in each `plugins/*/.claude-plugin/plugin.json` (both plugins r
 
 1. Get `main` to the state you want to ship: upstream adoptions per [UPSTREAM.md](UPSTREAM.md), `npm test` green.
 2. Preview the notes: `node scripts/release.mjs notes --version X.Y.Z`. Check the upstream table, removed ids and the commit list.
-3. Bump: `node scripts/release.mjs bump X.Y.Z`. It sets both `plugin.json` versions and writes the `CHANGELOG.md` entry. Review the diff, then `npm test`.
+3. Bump: `node scripts/release.mjs bump X.Y.Z`. It sets both `plugin.json` versions, rebuilds `directory/` and writes the `CHANGELOG.md` entry. Review the diff, then `npm test`.
 4. Commit as `chore: release X.Y.Z`, signed, and merge it into `main`.
 5. Tag the release commit. Push the per-plugin tags first, so the release run finds them, then the release tag on its own:
    ```sh

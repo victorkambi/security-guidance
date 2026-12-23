@@ -159,9 +159,10 @@ skills.sh.json                where the skills CLI (npx skills) finds both skill
 plugins/
   mobile-security-guidance/   .claude-plugin/{plugin.json, icon.png}, README.md, skills/mobile-security-guidance/{SKILL.md, references/, scripts/sg.mjs, data/, evals/}
   web-security-guidance/      .claude-plugin/{plugin.json, icon.png}, README.md, skills/web-security-guidance/{SKILL.md, references/, scripts/sg.mjs, data/, evals/}
+directory/                    generated edition without scripts, for Anthropic's plugin directory; not in the marketplace
 sources.lock.json             the upstream revisions both indexes are built from
 shared/sg.mjs                 the CLI, copied into each plugin by scripts/sync-shared.mjs
-scripts/                      lock.mjs, fetch-sources.sh, build-index.mjs, index-diff.mjs, evals.mjs, sync-shared.mjs, release.mjs
+scripts/                      lock.mjs, fetch-sources.sh, build-index.mjs, index-diff.mjs, evals.mjs, sync-shared.mjs, build-directory.mjs, release.mjs
 shared/references/report.md   the report contract, copied into each skill
 docs/                         CONSUMING.md (for integrators), RELEASING.md, UPSTREAM.md (pinning and adoption), EVALS.md (eval cases and model runs)
 .github/workflows/            CI, the weekly index refresh, releases on tag push, and the manual model-eval run
@@ -173,7 +174,7 @@ test/
 ```sh
 npm run lock      # compare the pins in sources.lock.json with upstream
 npm run sources   # check out the pinned OWASP revisions and CWE catalog into ./sources
-npm run build     # rebuild both indexes and sync the CLI into the plugins
+npm run build     # rebuild both indexes and sync the CLI into the plugins, and rebuild directory/
 npm test          # source integrity, index integrity, CLI and eval-case validation; runs no model
 ```
 

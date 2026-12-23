@@ -1,0 +1,24 @@
+{
+  "name": "mobile-security-guidance",
+  "description": "OWASP MASVS, MASWE and MASTG as a searchable index: audit Android, iOS, KMP and macOS code, fix findings with MASTG best practices, and review designs before coding. Findings cite official ids. Text only, no scripts. Guidance for agents, not a scanner: it does not run the app or replace MobSF, SAST or runtime testing.",
+  "version": "0.7.0",
+  "author": {
+    "name": "Victor Kambi",
+    "url": "https://github.com/victorkambi"
+  },
+  "homepage": "https://github.com/victorkambi/security-guidance",
+  "repository": "https://github.com/victorkambi/security-guidance",
+  "license": "Apache-2.0 AND CC-BY-SA-4.0",
+  "keywords": [
+    "owasp",
+    "masvs",
+    "maswe",
+    "mastg",
+    "mobile",
+    "android",
+    "ios",
+    "kmp",
+    "security",
+    "audit"
+  ]
+}

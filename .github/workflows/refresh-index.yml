@@ -50,7 +50,7 @@ jobs:
       - name: Fetch sources (sha256-verified, fails closed)
         run: bash scripts/fetch-sources.sh sources
       - name: Build indexes
-        run: node scripts/build-index.mjs --src sources
+        run: node scripts/build-index.mjs --src sources && node scripts/build-directory.mjs
       - name: Index changes
         id: diff
         run: |
@@ -75,13 +75,13 @@ jobs:
       - name: Commit if changed
         if: steps.diff.outputs.breaking != 'true'
         run: |
-          if git diff --quiet -- plugins sources.lock.json; then
+          if git diff --quiet -- plugins directory sources.lock.json; then
             echo "Indexes unchanged."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add plugins sources.lock.json
+          git add plugins directory sources.lock.json
           git commit -m "chore(index): refresh from upstream" -m "$(if [ -s moved-pins.txt ]; then cat moved-pins.txt; else echo 'Index metadata changed at the same pins.'; fi)"
           git push
       - name: Open an issue when the move would rename or remove ids
