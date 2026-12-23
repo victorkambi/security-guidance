@@ -85,6 +85,16 @@ test('skills.sh.json points the skills CLI at every skill folder', () => {
   for (const p of PLUGINS) assert.ok(paths.includes(`./plugins/${p}/skills`), p);
 });
 
+test('each plugin folder has the README and icon that the plugin directory needs', () => {
+  for (const p of PLUGINS) {
+    const readme = readFileSync(new URL(`../plugins/${p}/README.md`, import.meta.url), 'utf8');
+    assert.ok(readme.replace(/```[\s\S]*?```/g, '').split(/\s+/).length > 40, p);
+    const icon = readFileSync(new URL(`../plugins/${p}/.claude-plugin/icon.png`, import.meta.url));
+    const [w, h] = [icon.readUInt32BE(16), icon.readUInt32BE(20)];
+    assert.ok(w === h && w >= 512 && w <= 2048, `${p}: ${w}x${h}`);
+  }
+});
+
 test('notes build from git history when it is available', (t) => {
   const shallow = execFileSync('git', ['rev-parse', '--is-shallow-repository'], { cwd: ROOT, encoding: 'utf8' }).trim();
   if (shallow === 'true') return t.skip('shallow clone');
