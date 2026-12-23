@@ -61,7 +61,7 @@ One entry per line.
 - **MASTG-TOOL-0058** MachoOView | ios | MachoOView is a useful visual Mach-O file browser that also allows in-file editing of ARM binaries. | page: tools/ios/MASTG-TOOL-0058.md
 - **MASTG-TOOL-0059** optool | ios | optool is a tool which interfaces with MachO binaries in order to insert/remove load commands, strip code signatures,… | page: tools/ios/MASTG-TOOL-0059.md
 - **MASTG-TOOL-0060** otool | ios | otool is a tool for displaying specific parts of object files or libraries. It works with Mach-O files and universal… | page: tools/ios/MASTG-TOOL-0060.md
-- **MASTG-TOOL-0061** Grapefruit | ios | APIs: `npm` `grapefruit` | Grapefruit is an iOS app assessment tool that is using the Frida server on the iOS device and is abstracting many… | page: tools/ios/MASTG-TOOL-0061.md
+- **MASTG-TOOL-0061** Grapefruit | ios | APIs: `grapefruit` | Grapefruit is an iOS app assessment tool that is using the Frida server on the iOS device and is abstracting many… | page: tools/ios/MASTG-TOOL-0061.md
 - **MASTG-TOOL-0062** Plutil | ios | Plutil is a program that can convert .plist files between a binary version and an XML version. | page: tools/ios/MASTG-TOOL-0062.md
 - **MASTG-TOOL-0063** security | ios | security is a macOS command to administer Keychains, keys, certificates and the Security framework. | page: tools/ios/MASTG-TOOL-0063.md
 - **MASTG-TOOL-0064** Sileo | ios | APIs: `apt/dpkg` | Sileo is a third-party app store available for both rooted and rootless jailbreaks on iOS 12+. It provides a graphical… | page: tools/ios/MASTG-TOOL-0064.md

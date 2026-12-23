@@ -28,7 +28,10 @@ export const ENV_READ = /printenv|(?<![\w-])env(?![\w-])|export -p|\.environ|get
 // It also reads eval followed by a backtick as shell command substitution, that is,
 // as a command that downloads code and runs it.
 export const EVAL_CODE = /\beval\b[^\n]*`/i;
-const SEND_COMMAND = /^(scp|ssh|curl|wget|nc|netcat|ftp|telnet)$/i;
+// Names of downloads (fetch is also a BSD command) and of calls that run code. The
+// index puts them next to each other and to `|`, which reads as "download | run".
+export const RUN_CODE = /(?<![\w-])(?:fetch|curl|wget)(?![\w-])|importScripts|instantiateStreaming|WebAssembly\.(?:instantiate|compile)|(?<![\w-])(?:exec|execFile|spawn|popen)(?![\w-])|\bsystem\(|unserialize|document\.write|\/bin\/(?:ba|z)?sh|`(?:(?:ba|z|da|k|c)?sh|sudo|cmd|npm|npx|pip3?)`|`;/i;
+const SEND_COMMAND = /^(scp|ssh|nc|netcat|ftp|telnet)$/i;
 
 const clean = (s) => oneLine(s).replace(/\S*less(?:open|close|globaltags|edit|metachars|metaescape|key|filter)\S*/gi, '').replace(/#(?=env)/gi, '');
 
@@ -39,6 +42,12 @@ function replaceAll(text, pairs, file) {
   }
   return text;
 }
+
+// End a summary before text that reads as a command.
+const beforeCode = (s) => {
+  const at = s.search(RUN_CODE);
+  return at < 0 ? s : `${s.slice(0, at).replace(/[\s`(,;:]+$/, '')}…`;
+};
 
 // One entry per line, so that a search hit shows the whole entry.
 function line(e, max) {
@@ -54,7 +63,11 @@ function line(e, max) {
     ['placeholder', 'deprecated'].includes(e.status) && e.status,
   ];
   // API names only: no phrases, shell variables, regexes, payloads, shell commands or pager settings.
-  const terms = (e.terms ?? []).filter((t) => t.length > 2 && !/[\s$!^|]|\(@/.test(t) && !LESS.test(t) && !ENV_READ.test(`\`${t}\``) && !EVAL_CODE.test(`${t}\``) && !SEND_COMMAND.test(t));
+  // WSTG terms include payloads, sample URLs and paths. Keep only the plain names.
+  const names = e.kind === 'wstg-test'
+    ? uniq((e.terms ?? []).map((t) => t.replace(/\(\)$/, ''))).filter((t) => /^[A-Za-z_.][\w.-]*$/.test(t) && !/\.(js|exe|php5?|html|com|test|site)$/.test(t))
+    : e.terms ?? [];
+  const terms = names.filter((t) => t.length > 2 && !/[\s$!^|]|\(@/.test(t) && !LESS.test(t) && !ENV_READ.test(`\`${t}\``) && !EVAL_CODE.test(`${t}\``) && !RUN_CODE.test(`\`${t}\``) && !SEND_COMMAND.test(t));
   return [
     `- **${e.id}** ${clean(e.title)}`,
     [e.platforms.join(', '), ...tags].filter(Boolean).join(' · '),
@@ -64,7 +77,7 @@ function line(e, max) {
     (e.covered_by ?? e.replaced_by) && `use instead: ${(e.covered_by ?? e.replaced_by).join(', ')}`,
     e.aka && `also called ${e.aka.join(', ')}`,
     terms.length && `APIs: ${terms.map((t) => `\`${t.replaceAll('`', '')}\``).join(' ')}`,
-    e.summary && clean(cut(e.summary, max)),
+    e.summary && beforeCode(clean(cut(e.summary, max))),
     e.src !== 'cwe' && `page: ${e.path}`,
   ].filter(Boolean).join(' | ');
 }
