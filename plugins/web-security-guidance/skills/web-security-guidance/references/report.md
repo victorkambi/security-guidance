@@ -41,8 +41,8 @@ Every finding states how it was established:
 
 ## References: official or inferred
 
-- An id comes from an **official mapping** when the upstream project links it: MASWE to MASVS and CWE, MASTG to MASWE, ASVS's published CWE mapping, CWE ids cited in WSTG.
-- It is **inferred** when it came from search or from `trace` lines marked `~related by search` (and all CWE next to TCASVS). Mark those `(inferred)` in the report.
+- An id comes from an **official mapping** when the upstream project links it: MASWE to MASVS and CWE, MASTG to MASWE, ASVS's and TCASVS's published CWE mappings, CWE ids cited in WSTG.
+- It is **inferred** when it came from search or from `trace` lines marked `~related by search` or `~suggested by this project`. Mark those `(inferred)` in the report.
 - A deprecated CWE (shown as `deprecated by MITRE`) is not cited as the weakness for a new finding; use the replacement MITRE suggests that fits.
 - Never invent ids. Every id you cite must come from the CLI's output in this session.
 

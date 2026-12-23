@@ -51,7 +51,7 @@ Read only the playbook you need:
 1. **Search before answering from memory.** Query by goal, bug class or API: `"password reset token"`, `"SameSite cookie"`, `"parameterized query"`.
 2. **Load little.** Read search summaries first, then `get` only the ids you'll use. Use `trace` instead of searching again.
 3. **Cite ids and links.** Every finding or recommendation names its ASVS or TCASVS requirement and its CWE and WSTG ids where they exist (TCASVS has no test guide), with the source URL `get` prints. Never invent ids.
-4. **Mark inferred links.** `trace` marks suggestions found by search as `~related by search`. Check them before citing them as a mapping.
+4. **Mark inferred links.** `trace` marks suggestions found by search as `~related by search`, and CWE ids this project picked for a TCASVS requirement as `~suggested by this project`. Check them before citing them as a mapping.
 5. **Choose the ASVS level** explicitly (L1 baseline, L2 most apps with user data, L3 high assurance) and say which one you used.
 6. Keep attribution when quoting: ASVS/WSTG are CC BY-SA 4.0; CWE is © MITRE under the CWE Terms of Use.
 7. If a fetch fails, use the index summary, say the page content wasn't fetched, and give the URL. Pages come from the upstream revision pinned for this release (`info` shows it); add `--live` only when the user asks for the newest upstream text.

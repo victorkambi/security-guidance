@@ -20,7 +20,10 @@ Which source covers which layer:
 | UI and web layer (renderer, webview, embedded web content) and the backend it talks to | **ASVS** V1, V3, V5 to V8, V10 to V16 |
 | Test procedures | None in TCASVS. Borrow MASTG procedures through mobile-security-guidance `checklist desktop`, which maps MASVS controls to desktop mechanisms. macOS can also use the iOS material there (`--platform macos`). |
 
-TCASVS publishes a CWE mapping (`5.0/mappings/` in its repository), but this index does not carry it. So in `trace` every CWE next to a TCASVS requirement is a `~related by search` suggestion: check it before citing it.
+The CWE next to a TCASVS requirement in `trace`, `get` and `checklist` is TCASVS's own published mapping (`5.0/mappings/` in its repository): cite it as official. Two limits:
+
+- **Four requirements have no citable CWE upstream.** `TCASVS-2.4.6`, `5.1.1` and `5.2.1` name CWE categories, and `TCASVS-3.5.2` names the deprecated `CWE-377`. `trace` says so, and for all but `5.1.1` it adds a CWE marked `~suggested by this project`: that one is inferred.
+- **Many mapped CWEs are broad**, because they describe the requirement and not your finding. `TCASVS-4.1.7` (IPC input) maps to `CWE-20`; a handler that passes that input to a shell is `CWE-78`. Name the specific CWE as the weakness, marked inferred, and keep the official one as the requirement's mapping. `CWE-1053`, `CWE-1059` and `CWE-1078` (threat model, documentation and code analysis requirements) describe a process gap: MITRE does not allow them as the weakness behind a vulnerability.
 
 ## Electron checks (TCASVS V2, V4, V6; ASVS V3, V13, V15)
 
@@ -53,4 +56,4 @@ Desktop apps run with the user's privileges, so another process running as the s
 | Auto-update without signature verification (HTTPS only) | Missing requirement (TCASVS V2 build, deployment and hardening); Vulnerability if the update channel is plain HTTP | High |
 | No code signing or notarization | Missing requirement | Medium |
 
-In the report, cite TCASVS ids for client findings and ASVS ids for UI/web findings, and mark every CWE next to a TCASVS id as inferred. Say that test steps were adapted, because TCASVS has no testing guide, and list the checks that need the built app (fuses, signing, update flow) under "Needs runtime verification".
+In the report, cite TCASVS ids for client findings and ASVS ids for UI/web findings, and mark a CWE as inferred only when TCASVS does not map the cited requirement to it. Say that test steps were adapted, because TCASVS has no testing guide, and list the checks that need the built app (fuses, signing, update flow) under "Needs runtime verification".
