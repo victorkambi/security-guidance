@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { ENV_READ, EVAL_CODE, LESS, PLUGINS, RUN_CODE } from '../scripts/build-directory.mjs';
+import { ENV_READ, EVAL_CODE, IMAGE_FILE, LESS, PLUGINS, RUN_CODE } from '../scripts/build-directory.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const KIB = 1024;
@@ -18,6 +18,7 @@ for (const p of PLUGINS) {
 
   test(`${p}: directory edition holds only allowed files, within the size limits`, () => {
     for (const f of files) assert.match(f, /\.(md|json|png)$/, f);
+    assert.deepEqual(files.filter((f) => f.endsWith('.png')), ['.claude-plugin/icon.png']);
     for (const f of files) assert.doesNotMatch(f, /(^|\/)(CLAUDE|AGENTS)\.md$/i);
     for (const { f, body } of texts) assert.ok(Buffer.byteLength(body) < 256 * KIB, `${f} is over 256 KiB`);
     const total = texts.reduce((n, t) => n + Buffer.byteLength(t.body), 0);
@@ -29,6 +30,7 @@ for (const p of PLUGINS) {
       assert.doesNotMatch(body, LESS, `${f}: reads as a setting of the less pager`);
       assert.doesNotMatch(body, ENV_READ, `${f}: reads as an environment dump`);
       assert.doesNotMatch(body, EVAL_CODE, `${f}: reads as a download-and-run command`);
+      assert.doesNotMatch(body, IMAGE_FILE, `${f}: names an image or font file`);
       if (f.includes('/index/')) assert.doesNotMatch(body, RUN_CODE, `${f}: reads as a download-and-run command`);
       assert.doesNotMatch(body, /^#(!|env)/im, f);
       assert.doesNotMatch(body, /\0/, f);

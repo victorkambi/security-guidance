@@ -31,6 +31,8 @@ export const EVAL_CODE = /\beval\b[^\n]*`/i;
 // Names of downloads (fetch is also a BSD command) and of calls that run code. The
 // index puts them next to each other and to `|`, which reads as "download | run".
 export const RUN_CODE = /(?<![\w-])(?:fetch|curl|wget)(?![\w-])|importScripts|instantiateStreaming|WebAssembly\.(?:instantiate|compile)|(?<![\w-])(?:exec|execFile|spawn|popen)(?![\w-])|\bsystem\(|unserialize|document\.write|\/bin\/(?:ba|z)?sh|`(?:(?:ba|z|da|k|c)?sh|sudo|cmd|npm|npx|pip3?)`|`;/i;
+// The directory refuses the plugin's icon when any text names an image or font file.
+export const IMAGE_FILE = /\.(?:png|jpe?g|gif|webp|ico|icns|svg|bmp|tiff?|avif|heic|woff2?|[to]tf|eot)(?!\w)|image\/\w|icon\.|!\[|<img/i;
 const SEND_COMMAND = /^(scp|ssh|nc|netcat|ftp|telnet)$/i;
 
 const clean = (s) => oneLine(s).replace(/\S*less(?:open|close|globaltags|edit|metachars|metaescape|key|filter)\S*/gi, '').replace(/#(?=env)/gi, '');
@@ -67,7 +69,7 @@ function line(e, max) {
   const names = e.kind === 'wstg-test'
     ? uniq((e.terms ?? []).map((t) => t.replace(/\(\)$/, ''))).filter((t) => /^[A-Za-z_.][\w.-]*$/.test(t) && !/\.(js|exe|php5?|html|com|test|site)$/.test(t))
     : e.terms ?? [];
-  const terms = names.filter((t) => t.length > 2 && !/[\s$!^|]|\(@/.test(t) && !LESS.test(t) && !ENV_READ.test(`\`${t}\``) && !EVAL_CODE.test(`${t}\``) && !RUN_CODE.test(`\`${t}\``) && !SEND_COMMAND.test(t));
+  const terms = names.filter((t) => t.length > 2 && !/[\s$!^|]|\(@/.test(t) && !LESS.test(t) && !ENV_READ.test(`\`${t}\``) && !EVAL_CODE.test(`${t}\``) && !RUN_CODE.test(`\`${t}\``) && !IMAGE_FILE.test(t) && !SEND_COMMAND.test(t));
   return [
     `- **${e.id}** ${clean(e.title)}`,
     [e.platforms.join(', '), ...tags].filter(Boolean).join(' · '),
